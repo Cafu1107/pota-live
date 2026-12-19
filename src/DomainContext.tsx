@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { gameKey, loadSlate, milestone, spokenUpdate, type Game } from './domain';
+import { gameKey, loadResults, loadSlate, milestone, spokenUpdate, type Game } from './domain';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -14,6 +14,13 @@ interface DomainValue {
   isFollowed: (g: Game) => boolean;
   toggleFollow: (g: Game) => boolean;
   refresh: () => void;
+  /** Finals from the two previous days; null until loaded. */
+  results: Game[] | null;
+  resultsFailed: boolean;
+  /** Selected tab of the home pager; survives detail routes. */
+  pageIndex: number;
+  setPageIndex: (i: number) => void;
+  findGame: (leagueId: string, id: string) => Game | undefined;
 }
 
 const DomainContext = createContext<DomainValue | null>(null);
@@ -50,6 +57,19 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [followed, setFollowed] = useState<Set<string>>(readFollowed);
   const [tick, setTick] = useState(0);
+  const [results, setResults] = useState<Game[] | null>(null);
+  const [resultsFailed, setResultsFailed] = useState(false);
+  const [pageIndex, setPageIndex] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadResults()
+      .then((r) => !cancelled && setResults(r))
+      .catch(() => !cancelled && setResultsFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const followedRef = useRef(followed);
   followedRef.current = followed;
@@ -138,8 +158,15 @@ export function DomainProvider({ children }: { children: ReactNode }) {
       isFollowed: (g) => followed.has(gameKey(g)),
       toggleFollow,
       refresh,
+      results,
+      resultsFailed,
+      pageIndex,
+      setPageIndex,
+      findGame: (leagueId, id) =>
+        games.find((g) => g.leagueId === leagueId && g.id === id) ??
+        results?.find((g) => g.leagueId === leagueId && g.id === id),
     }),
-    [games, day, state, partial, updatedAt, followed, toggleFollow, refresh],
+    [games, day, state, partial, updatedAt, followed, toggleFollow, refresh, results, resultsFailed, pageIndex],
   );
 
   return <DomainContext.Provider value={value}>{children}</DomainContext.Provider>;

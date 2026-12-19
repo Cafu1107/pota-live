@@ -3,17 +3,17 @@
 import { getLeague } from './pota/data/leagues';
 import { euroleagueProvider } from './pota/data/providers/euroleague';
 import { tbfProvider } from './pota/data/providers/tbf';
-import type { Game, LeagueDef, Provider } from './pota/data/types';
+import type { Game, GameDetail, LeagueDef, Play, PlayerLine, Provider, StandingGroup } from './pota/data/types';
 import { addDays, todayKey } from './pota/lib/time';
 
-export type { Game };
+export type { Game, GameDetail, Play, PlayerLine, StandingGroup };
 
 /** EuroLeague, EuroCup and the Turkish Super League (BSL), in reading order. */
 export const LEAGUE_IDS = ['euroleague', 'eurocup', 'bsl'] as const;
 
 const PROVIDERS: Record<string, Provider> = { euroleague: euroleagueProvider, tbf: tbfProvider };
 
-function leagueDefs(): LeagueDef[] {
+export function leagueDefs(): LeagueDef[] {
   return LEAGUE_IDS.map((id) => getLeague(id)).filter((l): l is LeagueDef => !!l);
 }
 
@@ -55,6 +55,32 @@ function sortSlate(games: Game[]): Game[] {
   return [...games].sort(
     (a, b) => ORDER[a.status] - ORDER[b.status] || new Date(a.start).getTime() - new Date(b.start).getTime(),
   );
+}
+
+/** Finals from the two previous days, newest first. */
+export async function loadResults(): Promise<Game[]> {
+  const today = todayKey();
+  const days = await Promise.all([gamesOn(addDays(today, -1)), gamesOn(addDays(today, -2))]);
+  return days
+    .flatMap((d) => d.games)
+    .filter((g) => g.status === 'final')
+    .sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
+}
+
+function providerOf(leagueId: string): { league: LeagueDef; provider: Provider } {
+  const league = getLeague(leagueId);
+  if (!league || !PROVIDERS[league.source]) throw new Error(`Unknown league ${leagueId}`);
+  return { league, provider: PROVIDERS[league.source] };
+}
+
+export function loadGameDetail(leagueId: string, id: string): Promise<GameDetail> {
+  const { league, provider } = providerOf(leagueId);
+  return provider.game(league, id);
+}
+
+export function loadStandings(leagueId: string): Promise<StandingGroup[]> {
+  const { league, provider } = providerOf(leagueId);
+  return provider.standings(league);
 }
 
 /** Today's games; if there are none, tomorrow's. */
@@ -164,4 +190,82 @@ export function milestone(g: Game): string | null {
   if (g.status === 'final') return 'final';
   if (g.status === 'live' && g.isBreak) return `break-${g.period ?? 0}`;
   return null;
+}
+
+/** "Q1 Q2 Q3 Q4 OT" column labels for the per-period grid. */
+export function periodLabels(g: Game, periods = 4): string[] {
+  const n = Math.max(g.home.periods.length, g.away.periods.length, periods);
+  return Array.from({ length: n }, (_, i) => (i < periods ? `Q${i + 1}` : `OT${i - periods + 1 > 1 ? i - periods + 1 : ''}`));
+}
+
+/** "C. Hayes-Davis" from "Carsen Edwards Hayes-Davis" style names. */
+export function shortName(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return name;
+  return `${parts[0][0]}. ${parts.slice(1).join(' ')}`;
+}
+
+export function statSummary(p: PlayerLine): string {
+  return `${p.pts} PTS · ${p.reb} REB · ${p.ast} AST`;
+}
+
+/** Players who got on the floor, best scorers first. */
+export function playedSorted(players: PlayerLine[]): PlayerLine[] {
+  return players.filter((p) => !p.dnp && (p.sec ?? 1) > 0).sort((a, b) => b.pts - a.pts || (b.eff ?? 0) - (a.eff ?? 0));
+}
+
+const KIND_WORDS: Partial<Record<Play['kind'], string>> = {
+  rebound: 'Rebound',
+  assist: 'Assist',
+  steal: 'Steal',
+  block: 'Block',
+  turnover: 'Turnover',
+  foul: 'Foul',
+  timeout: 'Timeout',
+  sub: 'Substitution',
+  jump: 'Jump ball',
+};
+
+/** English description built from the structured play, so Turkish feeds read the same. */
+export function describePlay(p: Play): string {
+  const who = p.player ? shortName(p.player) : '';
+  const shot = (label: string) => `${label} ${p.made ? 'made' : 'missed'}${who ? ` · ${who}` : ''}`;
+  switch (p.kind) {
+    case 'two':
+      return shot('2PT');
+    case 'three':
+      return shot('3PT');
+    case 'ft':
+      return shot('Free throw');
+    case 'period':
+      return p.detail === 'start' ? `Start of ${p.period > 4 ? 'overtime' : `Q${p.period}`}` : `End of ${p.period > 4 ? 'overtime' : `Q${p.period}`}`;
+    default: {
+      const word = KIND_WORDS[p.kind];
+      if (word) return who ? `${word} · ${who}` : word;
+      return p.text || p.rawText || '';
+    }
+  }
+}
+
+/** Newest plays first, without empty or substitution noise. */
+export function recentPlays(plays: Play[] | undefined, limit = 25): Play[] {
+  if (!plays) return [];
+  return plays.filter((p) => p.kind !== 'sub' && describePlay(p)).slice(-limit).reverse();
+}
+
+/** Route key for a player: the source id, or the name when the feed has none. */
+export const playerKey = (p: PlayerLine) => p.id || p.name;
+
+/**
+ * The box-score header can trail the play-by-play by a few seconds. While the
+ * game is live, take the newer score from the latest scored play.
+ */
+export function freshestGame(detail: GameDetail): Game {
+  const g = detail.game;
+  if (g.status !== 'live' || !detail.plays?.length) return g;
+  const last = [...detail.plays].reverse().find((p) => p.homeScore !== undefined && p.awayScore !== undefined);
+  if (!last) return g;
+  const h = last.homeScore!, a = last.awayScore!;
+  if (h + a <= (g.home.score ?? 0) + (g.away.score ?? 0)) return g;
+  return { ...g, home: { ...g.home, score: h }, away: { ...g.away, score: a } };
 }

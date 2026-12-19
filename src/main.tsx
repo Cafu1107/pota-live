@@ -3,8 +3,13 @@ import { ReactRouterNavigationProvider, ReactRouterPageTransition } from '@weara
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { DomainProvider } from './DomainContext';
-import { CollectionPage } from './pages/CollectionPage';
-import { DetailPage } from './pages/DetailPage';
+import { HomePager } from './HomePager';
+import { BoxScorePage } from './pages/BoxScorePage';
+import { GamePage } from './pages/GamePage';
+import { PlayerPage } from './pages/PlayerPage';
+import { PlaysPage } from './pages/PlaysPage';
+import { TablePage } from './pages/TablePage';
+import { TeamPage } from './pages/TeamPage';
 import './app.css';
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
@@ -18,9 +23,14 @@ function Root() {
             <ReactRouterPageTransition>
               {({ location }) => (
                 <Routes location={location}>
-                  <Route path="/" element={<CollectionPage />} />
-                  <Route path="/game/:leagueId/:id" element={<DetailPage />} />
-                  <Route path="*" element={<CollectionPage />} />
+                  <Route path="/" element={<HomePager />} />
+                  <Route path="/game/:leagueId/:id" element={<GamePage />} />
+                  <Route path="/game/:leagueId/:id/box" element={<BoxScorePage />} />
+                  <Route path="/game/:leagueId/:id/plays" element={<PlaysPage />} />
+                  <Route path="/game/:leagueId/:id/player/:side/:playerId" element={<PlayerPage />} />
+                  <Route path="/table/:leagueId" element={<TablePage />} />
+                  <Route path="/table/:leagueId/:teamId" element={<TeamPage />} />
+                  <Route path="*" element={<HomePager />} />
                 </Routes>
               )}
             </ReactRouterPageTransition>
