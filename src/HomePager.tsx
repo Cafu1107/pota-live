@@ -39,10 +39,10 @@ function TodayPage() {
   const { games, day, state, refresh } = useDomain();
   const favorites = useFavorites();
   if (games.length === 0) {
-    if (state === 'loading') return <StateView kind="loading" title="Loading scores" body="EuroLeague, EuroCup and Turkish Super League." />;
+    if (state === 'loading') return <StateView kind="loading" title="Loading scores" body="NBA, EuroLeague, EuroCup and the Turkish Super League." />;
     if (state === 'error')
       return <StateView kind="error" title="Scores unavailable" body="The score service did not answer." onRetry={refresh} />;
-    return <StateView kind="empty" title="No games" body="Nothing today or tomorrow in EuroLeague, EuroCup or the Turkish Super League." />;
+    return <StateView kind="empty" title="No games" body="Nothing today or tomorrow in the NBA, EuroLeague, EuroCup or the Turkish Super League." />;
   }
   const label = day && day !== todayKey() ? "Tomorrow's games" : "Today's games";
   // Favorite clubs' games lead the list; they are not repeated under their league.
@@ -152,7 +152,10 @@ function FavoritesPage() {
   }
   const now = games.filter((g) => teams.some((t) => playsIn(t, g)));
   // Finals from the last two days fill in when a favorite has no game today.
-  const recent = (results ?? []).filter((g) => teams.some((t) => playsIn(t, g) && !now.some((n) => playsIn(t, n)))).slice(0, 3);
+  const recent = (results ?? [])
+    .filter((g) => teams.some((t) => playsIn(t, g) && !now.some((n) => playsIn(t, n))))
+    .sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime())
+    .slice(0, 3);
   const live = now.filter((g) => g.status === 'live').length;
   return (
     <VerticalList insetForHeader ariaLabel="Favorites">
