@@ -1,0 +1,152 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { gameKey, loadSlate, milestone, spokenUpdate, type Game } from './domain';
+
+type LoadState = 'loading' | 'ready' | 'error';
+
+interface DomainValue {
+  games: Game[];
+  day: string | null;
+  state: LoadState;
+  /** Some leagues failed while others loaded. */
+  partial: boolean;
+  updatedAt: number | null;
+  followed: ReadonlySet<string>;
+  isFollowed: (g: Game) => boolean;
+  toggleFollow: (g: Game) => boolean;
+  refresh: () => void;
+}
+
+const DomainContext = createContext<DomainValue | null>(null);
+
+const FOLLOW_KEY = 'pota-live:followed';
+const LIVE_POLL_MS = 15_000;
+const IDLE_POLL_MS = 120_000;
+
+function readFollowed(): Set<string> {
+  try {
+    const raw = localStorage.getItem(FOLLOW_KEY);
+    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function speak(text: string) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    window.speechSynthesis.speak(u);
+  } catch {
+    /* speech is a bonus; the score is on screen */
+  }
+}
+
+export function DomainProvider({ children }: { children: ReactNode }) {
+  const [games, setGames] = useState<Game[]>([]);
+  const [day, setDay] = useState<string | null>(null);
+  const [state, setState] = useState<LoadState>('loading');
+  const [partial, setPartial] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [followed, setFollowed] = useState<Set<string>>(readFollowed);
+  const [tick, setTick] = useState(0);
+
+  const followedRef = useRef(followed);
+  followedRef.current = followed;
+  /** Last announced milestone per followed game, so each one is spoken once. */
+  const announced = useRef(new Map<string, string | null>());
+
+  const announce = useCallback((next: Game[]) => {
+    for (const g of next) {
+      const key = gameKey(g);
+      const m = milestone(g);
+      const seen = announced.current.has(key);
+      const prev = announced.current.get(key);
+      announced.current.set(key, m);
+      if (seen && m && m !== prev && followedRef.current.has(key)) speak(spokenUpdate(g));
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer: number | undefined;
+
+    const run = async () => {
+      if (document.hidden) return;
+      try {
+        const slate = await loadSlate();
+        if (cancelled) return;
+        announce(slate.games);
+        setGames(slate.games);
+        setDay(slate.day);
+        setPartial(slate.failed > 0);
+        setUpdatedAt(Date.now());
+        setState(slate.failed > 0 && slate.games.length === 0 ? 'error' : 'ready');
+        const anyLive = slate.games.some((g) => g.status === 'live');
+        timer = window.setTimeout(run, anyLive ? LIVE_POLL_MS : IDLE_POLL_MS);
+      } catch {
+        if (cancelled) return;
+        setState((s) => (s === 'ready' ? s : 'error'));
+        timer = window.setTimeout(run, IDLE_POLL_MS);
+      }
+    };
+
+    // Poll only while the app is on screen; resume with a fresh load.
+    const onVisibility = () => {
+      window.clearTimeout(timer);
+      if (!document.hidden) void run();
+    };
+
+    void run();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [announce, tick]);
+
+  const toggleFollow = useCallback((g: Game) => {
+    const key = gameKey(g);
+    const next = new Set(followedRef.current);
+    const nowFollowing = !next.has(key);
+    if (nowFollowing) next.add(key);
+    else next.delete(key);
+    followedRef.current = next;
+    setFollowed(next);
+    try {
+      localStorage.setItem(FOLLOW_KEY, JSON.stringify([...next]));
+    } catch {
+      /* private mode: following still works for this session */
+    }
+    return nowFollowing;
+  }, []);
+
+  const refresh = useCallback(() => {
+    setState((s) => (s === 'error' ? 'loading' : s));
+    setTick((t) => t + 1);
+  }, []);
+
+  const value = useMemo<DomainValue>(
+    () => ({
+      games,
+      day,
+      state,
+      partial,
+      updatedAt,
+      followed,
+      isFollowed: (g) => followed.has(gameKey(g)),
+      toggleFollow,
+      refresh,
+    }),
+    [games, day, state, partial, updatedAt, followed, toggleFollow, refresh],
+  );
+
+  return <DomainContext.Provider value={value}>{children}</DomainContext.Provider>;
+}
+
+export function useDomain(): DomainValue {
+  const v = useContext(DomainContext);
+  if (!v) throw new Error('useDomain needs DomainProvider');
+  return v;
+}
