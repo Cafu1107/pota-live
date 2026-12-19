@@ -5,7 +5,7 @@
 // them against the dark surface and the opponent, as for feed colors.
 //
 // This needs a crest host that allows CORS (the EuroLeague CDN does). Where it
-// doesn't (TBF), the canvas is tainted, reading fails, and the caller keeps
+// doesn't (TBF), it is not tried and the caller keeps
 // the feed colors or the fallback palette.
 import { useEffect, useMemo, useState } from 'react';
 import { gameColors, type Side } from './analysis';
@@ -136,7 +136,20 @@ function analyse(img: HTMLImageElement): Pair {
   return { color: toHex(first), color2: second ? toHex(second) : undefined };
 }
 
+// Crest hosts that send Access-Control-Allow-Origin. Others (tbf.org.tr) would
+// only fail the CORS request and log an error, so they are not tried.
+const CORS_HOSTS = /(^|\.)(cortextech\.io|incrowdsports\.com)$/;
+
+function readable(url: string): boolean {
+  try {
+    return CORS_HOSTS.test(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+}
+
 export function crestColors(url: string): Promise<Pair> {
+  if (!readable(url)) return Promise.resolve(null);
   if (cache.has(url)) return Promise.resolve(cache.get(url)!);
   const inflight = pending.get(url);
   if (inflight) return inflight;
@@ -183,7 +196,7 @@ function knownColors(team: TeamRef): Pair {
 /** The team with colors filled in from its crest when the feed has none. */
 export function useColoredTeam(team: TeamRef): TeamRef {
   const known = team.color ? null : knownColors(team);
-  const needs = !team.color && !known && !!team.logo;
+  const needs = !team.color && !known && !!team.logo && readable(team.logo);
   const [pair, setPair] = useState<Pair>(() => (needs && cache.has(team.logo!) ? cache.get(team.logo!)! : null));
   useEffect(() => {
     if (!needs) return;
