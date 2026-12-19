@@ -36,7 +36,9 @@ import {
   type Game,
   type GameDetail,
   type Play,
+  type PlayerLine,
 } from '../domain';
+import { Headshot } from '../components/Headshot';
 import { useDomain } from '../DomainContext';
 import { useGameDetail } from '../useRemote';
 
@@ -332,7 +334,7 @@ function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
           ))}
         </div>
       )}
-      {detail && <Leaders detail={detail} />}
+      {detail && <Leaders game={game} detail={detail} colors={colors} />}
     </TabPanel>
   );
 }
@@ -364,43 +366,104 @@ const LEADER_KEYS = [
   ['ast', 'ASSISTS'],
 ] as const;
 
-type Leader = NonNullable<GameDetail['leaders']>[number] | undefined;
+type LeaderKey = (typeof LEADER_KEYS)[number][0];
+type Leader = NonNullable<GameDetail['leaders']>[number];
 
-function Leaders({ detail }: { detail: GameDetail }) {
+/** The supporting numbers broadcasters put under a leader's total. */
+function leaderDetail(key: LeaderKey, line: PlayerLine | undefined): string {
+  if (!line) return '';
+  switch (key) {
+    case 'pts':
+      return line.fga ? `${line.fgm}/${line.fga} FG · ${line.tpm}/${line.tpa} 3P` : '';
+    case 'reb':
+      return `${line.oreb} OFF · ${line.dreb} DEF`;
+    case 'ast':
+      return `${line.pts} PTS · ${line.tov} TOV`;
+  }
+}
+
+function lineOf(detail: GameDetail, l: Leader): PlayerLine | undefined {
+  const players = detail.box?.[l.side].players ?? [];
+  return players.find((p) => (l.playerId && p.id === l.playerId) || p.name === l.name);
+}
+
+function Leaders({ game, detail, colors }: { game: Game; detail: GameDetail; colors: Record<Side, string> }) {
   const rows = LEADER_KEYS.map(([key, word]) => ({
+    key,
     word,
     home: detail.leaders?.find((l) => l.side === 'home' && l.key === key),
     away: detail.leaders?.find((l) => l.side === 'away' && l.key === key),
-  })).filter((r) => r.home || r.away);
+  })).filter((r) => r.home && r.away);
   if (!rows.length) return null;
   return (
-    <div className="fact leaders">
-      <SectionLabel>LEADERS</SectionLabel>
-      {rows.map((r) => (
-        <div key={r.word} className="leader-row">
-          <LeaderCell leader={r.home} align="start" />
-          <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
-            {r.word}
-          </TextView>
-          <LeaderCell leader={r.away} align="end" />
-        </div>
-      ))}
-    </div>
+    <section className="leaders" aria-label="Game leaders">
+      <SectionLabel>GAME LEADERS</SectionLabel>
+      {rows.map((r) => {
+        const h = r.home!.value;
+        const a = r.away!.value;
+        const ahead = (s: Side) => (s === 'home' ? h >= a : a >= h);
+        const cell = (l: Leader) => (
+          <LeaderCell
+            leader={l}
+            game={game}
+            color={colors[l.side]}
+            ahead={ahead(l.side)}
+            detail={leaderDetail(r.key, lineOf(detail, l))}
+          />
+        );
+        return (
+          <div key={r.key} className="leader-block" role="group" aria-label={`${r.word.toLowerCase()} leaders`}>
+            <div className="leader-rule" aria-hidden="true">
+              <span />
+              <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+                {r.word}
+              </TextView>
+              <span />
+            </div>
+            <div className="leader-pair">
+              {cell(r.home!)}
+              {cell(r.away!)}
+            </div>
+            <div className="compare-track" aria-hidden="true">
+              <span style={{ flexGrow: h, background: colors.home, opacity: ahead('home') ? 1 : 0.45 }} />
+              <span style={{ flexGrow: a, background: colors.away, opacity: ahead('away') ? 1 : 0.45 }} />
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }
 
-function LeaderCell({ leader, align }: { leader: Leader; align: 'start' | 'end' }) {
-  if (!leader) return <span />;
+function LeaderCell({
+  leader,
+  game,
+  color,
+  ahead,
+  detail,
+}: {
+  leader: Leader;
+  game: Game;
+  color: string;
+  ahead: boolean;
+  detail: string;
+}) {
+  const end = leader.side === 'away';
   return (
-    <div className={`leader-cell leader-${align}`}>
-      <Avatar src={leader.photo} alt="" size={AvatarSize.SMALL} />
+    <div className={`leader-cell${end ? ' leader-end' : ''}`}>
+      <Headshot photo={leader.photo} name={leader.name} color={color} crest={game[leader.side].team.logo} size={AvatarSize.LARGE} />
       <div className="leader-text">
-        <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
+        <TextView as="span" textStyle={TextStyle.HEADING1} textColor={ahead ? TextColor.PRIMARY : TextColor.SECONDARY}>
           {String(leader.value)}
         </TextView>
-        <TextView as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
+        <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} className="leader-name">
           {shortName(leader.name)}
         </TextView>
+        {detail && (
+          <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+            {detail}
+          </TextView>
+        )}
       </div>
     </div>
   );

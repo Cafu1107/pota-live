@@ -1,6 +1,8 @@
 import { ListItem, Page, StatusIndicatorType, SubNavigationPager, VerticalList } from '@wearables-ui-toolkit/mrbd';
 import shieldUserFilled from '@wearables-ui-toolkit/icons/svg/shielduser__filled.svg';
 import { useState } from 'react';
+import { gameColors } from '../analysis';
+import { HeadshotContent } from '../components/Headshot';
 import { useNavigate, useParams } from 'react-router-dom';
 import { StateView } from '../components/StateView';
 import { playedSorted, playerKey, shortName, statSummary, teamCode, type Game } from '../domain';
@@ -30,6 +32,7 @@ export function BoxScorePage() {
   }
 
   const game = detail.game;
+  const colors = gameColors(game);
   const live = game.status === 'live';
   const icon = (s: Game['home']) => (s.team.logo ? { uri: s.team.logo, tinted: false } : shieldUserFilled);
   const base = `/game/${leagueId}/${encodeURIComponent(id)}`;
@@ -51,7 +54,7 @@ export function BoxScorePage() {
               key={playerKey(p)}
               title={shortName(p.name)}
               subtitle={statSummary(p)}
-              avatarSrc={p.photo}
+              avatarPrimaryContent={<HeadshotContent photo={p.photo} name={p.name} color={colors[s]} />}
               avatarAlt={p.name}
               avatarStatusIndicator={live && p.onCourt ? StatusIndicatorType.ACTIVE : undefined}
               onClick={() => {

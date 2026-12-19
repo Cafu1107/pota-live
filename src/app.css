@@ -63,25 +63,9 @@ body,
   justify-items: center;
 }
 
-.leader-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  column-gap: var(--uit-spacing-medium);
-  row-gap: var(--uit-spacing-xsmall);
-  align-items: baseline;
-}
 
-.leader-grid > :nth-child(3n + 1) {
-  text-align: start;
-}
 
-.leader-grid > :nth-child(3n + 2) {
-  text-align: center;
-}
 
-.leader-grid > :nth-child(3n) {
-  text-align: end;
-}
 
 /* A label with its value(s), kept tight. */
 .fact {
@@ -304,21 +288,42 @@ body,
   min-inline-size: var(--uit-spacing-2xs);
 }
 
+/* Game leaders: rule-headed category, two players, a share bar. */
 .leaders {
-  gap: var(--uit-spacing-medium);
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-large);
 }
 
-.leader-row {
+.leader-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-small);
+}
+
+.leader-rule {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--uit-spacing-small);
+  gap: var(--uit-spacing-medium);
+}
+
+.leader-rule > span:not([class]) {
+  block-size: var(--uit-spacing-2xs);
+  border-radius: var(--uit-corner-radius-full);
+  background: var(--uit-color-border-primary);
+}
+
+.leader-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--uit-spacing-large);
 }
 
 .leader-cell {
   display: flex;
   align-items: center;
-  gap: var(--uit-spacing-small);
+  gap: var(--uit-spacing-medium);
   min-inline-size: 0;
 }
 
@@ -331,6 +336,36 @@ body,
   display: flex;
   flex-direction: column;
   min-inline-size: 0;
+}
+
+.leader-end .leader-text {
+  align-items: flex-end;
+}
+
+.leader-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 100%;
+}
+
+/* Player portrait inside an Avatar: cut-out photo over a team-color wash. */
+.headshot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: var(--uit-corner-radius-full);
+  background: var(--uit-color-background-inset);
+}
+
+.headshot-img {
+  position: absolute;
+  max-inline-size: none;
+  block-size: auto;
 }
 
 /* Shots: two half courts side by side. */
@@ -433,4 +468,54 @@ body,
 
 .stat-grid-2 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Player card. */
+.player-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-large);
+  min-inline-size: 0;
+}
+
+.player-big {
+  padding-block: var(--uit-spacing-small);
+  border-block: var(--uit-spacing-2xs) solid var(--uit-color-border-primary);
+}
+
+.shooting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-medium);
+}
+
+.shot-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-xsmall);
+}
+
+.shot-row-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: var(--uit-spacing-medium);
+}
+
+.shot-row-pct {
+  min-inline-size: 4ch;
+  text-align: end;
+}
+
+.meter {
+  block-size: var(--uit-spacing-xsmall);
+  border-radius: var(--uit-corner-radius-full);
+  background: var(--uit-color-background-track);
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--uit-corner-radius-full);
 }
