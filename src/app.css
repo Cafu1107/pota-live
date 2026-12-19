@@ -789,3 +789,8 @@ body,
   flex-direction: column;
   min-inline-size: 0;
 }
+
+/* Linked roster rows: keep a visible gutter between their focus surfaces. */
+.roster:has(.roster-link) {
+  gap: calc(2 * var(--uit-spacing-small) + var(--uit-spacing-xsmall));
+}

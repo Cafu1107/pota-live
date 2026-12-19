@@ -370,15 +370,17 @@ function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
   );
 }
 
+// Crests here are not links: focus resting on them would make Down jump past
+// the comparison bars straight to the leaders.
 function MatchupHeader({ game, colors }: { game: Game; colors: Record<Side, string> }) {
   const side = (s: Side) => (
-    <TeamLink game={game} side={s} className={`matchup-side${s === sidesOf(game)[1] ? ' matchup-end' : ''}`}>
+    <div className={`matchup-side${s === sidesOf(game)[1] ? ' matchup-end' : ''}`}>
       <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
       <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
         {teamCode(game[s])}
       </TextView>
       <span className="team-dot" style={{ background: colors[s] }} aria-hidden="true" />
-    </TeamLink>
+    </div>
   );
   const [first, second] = sidesOf(game);
   return (

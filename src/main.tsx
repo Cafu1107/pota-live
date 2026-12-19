@@ -12,11 +12,13 @@ import { TablePage } from './pages/TablePage';
 import { TeamPage } from './pages/TeamPage';
 import { installHoverFocus } from './hoverFocus';
 import { installInputGuard, markPageSettled } from './inputGuard';
+import { installScrollEntry } from './scrollEntry';
 import './app.css';
 
 // Before React renders, so the guard sees taps ahead of every other handler.
 installInputGuard();
 installHoverFocus();
+installScrollEntry();
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
