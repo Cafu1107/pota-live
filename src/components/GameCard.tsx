@@ -1,8 +1,10 @@
 import { Avatar, AvatarSize, Container, IconImage, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
 import bellFilled from '@wearables-ui-toolkit/icons/svg/bell__filled.svg';
+import starFilled from '@wearables-ui-toolkit/icons/svg/star__filled.svg';
 import { useNavigate } from 'react-router-dom';
 import { formatPointInTime, sidesOf, statusText, teamLabel, teamName, versusWord, type Game } from '../domain';
 import { useDomain } from '../DomainContext';
+import { hasFavoriteTeam, useFavorites } from '../favorites';
 
 type SideKey = 'home' | 'away';
 
@@ -15,6 +17,7 @@ export function GameCard({ game }: { game: Game }) {
   const navigate = useNavigate();
   const { isFollowed } = useDomain();
   const followed = isFollowed(game);
+  const starred = hasFavoriteTeam(useFavorites(), game);
   const live = game.status === 'live';
   const scheduled = game.status === 'scheduled';
   const hasScore = live || game.status === 'final';
@@ -73,9 +76,18 @@ export function GameCard({ game }: { game: Game }) {
               {status}
             </TextView>
           )}
-          {followed && (
-            <span role="img" aria-label="Following" className="game-card-bell">
-              <IconImage source={bellFilled} />
+          {(followed || starred) && (
+            <span className="game-card-marks">
+              {starred && (
+                <span role="img" aria-label="Favorite team" className="game-card-bell">
+                  <IconImage source={starFilled} />
+                </span>
+              )}
+              {followed && (
+                <span role="img" aria-label="Following" className="game-card-bell">
+                  <IconImage source={bellFilled} />
+                </span>
+              )}
             </span>
           )}
         </div>

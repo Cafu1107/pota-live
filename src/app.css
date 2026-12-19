@@ -181,6 +181,9 @@ body,
 
 .game-card-bell {
   display: inline-flex;
+  /* IconImage fills its box, so the box sets the icon size. */
+  inline-size: var(--uit-listitem-status-icon-size, 24px);
+  block-size: var(--uit-listitem-status-icon-size, 24px);
   color: var(--uit-color-icon-accent);
 }
 
@@ -793,4 +796,9 @@ body,
 /* Linked roster rows: keep a visible gutter between their focus surfaces. */
 .roster:has(.roster-link) {
   gap: calc(2 * var(--uit-spacing-small) + var(--uit-spacing-xsmall));
+}
+
+.game-card-marks {
+  display: inline-flex;
+  gap: var(--uit-spacing-xsmall);
 }

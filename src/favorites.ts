@@ -4,6 +4,7 @@
  * step without threading state through the domain context.
  */
 import { useSyncExternalStore } from 'react';
+import { clubName, type Game } from './domain';
 
 export interface FavoriteTeam {
   leagueId: string;
@@ -102,4 +103,16 @@ export function toggleFavoritePlayer(player: FavoritePlayer): boolean {
     players: on ? current.players.filter((p) => !same(p, player.leagueId, player.id)) : [...current.players, player],
   });
   return !on;
+}
+
+/** The game is played by a favorite club: by feed id, or by name where feeds disagree on ids. */
+export function playsIn(t: FavoriteTeam, g: Game): boolean {
+  return (
+    g.leagueId === t.leagueId &&
+    [g.home.team, g.away.team].some((x) => x.id === t.id || clubName(x).toLowerCase() === t.name.toLowerCase())
+  );
+}
+
+export function hasFavoriteTeam(f: Favorites, g: Game): boolean {
+  return f.teams.some((t) => playsIn(t, g));
 }

@@ -7,8 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { HeadshotContent } from './components/Headshot';
 import { StateView } from './components/StateView';
-import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
-import { useFavorites, type FavoriteTeam } from './favorites';
+import { gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
+import { hasFavoriteTeam, playsIn, useFavorites } from './favorites';
 import { useDomain } from './DomainContext';
 import { localDayOf, todayKey } from './pota/lib/time';
 
@@ -37,6 +37,7 @@ export function HomePager() {
 
 function TodayPage() {
   const { games, day, state, refresh } = useDomain();
+  const favorites = useFavorites();
   if (games.length === 0) {
     if (state === 'loading') return <StateView kind="loading" title="Loading scores" body="EuroLeague, EuroCup and Turkish Super League." />;
     if (state === 'error')
@@ -44,9 +45,16 @@ function TodayPage() {
     return <StateView kind="empty" title="No games" body="Nothing today or tomorrow in EuroLeague, EuroCup or the Turkish Super League." />;
   }
   const label = day && day !== todayKey() ? "Tomorrow's games" : "Today's games";
+  // Favorite clubs' games lead the list; they are not repeated under their league.
+  const mine = games.filter((g) => hasFavoriteTeam(favorites, g));
+  const rest = games.filter((g) => !mine.includes(g));
   return (
     <VerticalList insetForHeader ariaLabel={label}>
-      {byLeague(games).map(([leagueId, list]) => [
+      {mine.length > 0 && <ListHeading text="YOUR TEAMS" live={mine.filter((g) => g.status === 'live').length} />}
+      {mine.map((g) => (
+        <GameCard key={gameKey(g)} game={g} />
+      ))}
+      {byLeague(rest).map(([leagueId, list]) => [
         <LeagueHeading key={`h-${leagueId}`} leagueId={leagueId} games={list} />,
         ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
       ])}
@@ -128,11 +136,6 @@ function TablesPage() {
     </VerticalList>
   );
 }
-
-/** A game belongs to a favorite club by feed id, or by name where feeds disagree on ids. */
-const playsIn = (t: FavoriteTeam, g: Game) =>
-  g.leagueId === t.leagueId &&
-  [g.home.team, g.away.team].some((x) => x.id === t.id || clubName(x).toLowerCase() === t.name.toLowerCase());
 
 function FavoritesPage() {
   const navigate = useNavigate();
