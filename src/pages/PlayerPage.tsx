@@ -1,6 +1,6 @@
 import { AvatarSize, Button, ButtonRail, Page, Panel, ScrollView, TextColor, TextStyle, TextView, Toast } from '@wearables-ui-toolkit/mrbd';
 import { isFavoritePlayer, toggleFavoritePlayer, useFavorites } from '../favorites';
-import { useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useGameColors } from '../teamColor';
 import { Headshot } from '../components/Headshot';
 import { StateView } from '../components/StateView';
@@ -34,6 +34,7 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
   const game = detail.game;
   const color = useGameColors(game)[s];
   const season = usePlayer(game.leagueId, player.id || undefined).data;
+  const navigate = useNavigate();
   const favorites = useFavorites();
   const starred = !!player.id && isFavoritePlayer(favorites, game.leagueId, player.id);
   const handleFavorite = () => {
@@ -154,6 +155,7 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
           <div className="action-dock">
             <ButtonRail>
               <Button title={starred ? 'Unfavorite' : 'Favorite'} onClick={handleFavorite} />
+            <Button title="Profile" onClick={() => navigate(`/player/${game.leagueId}/${encodeURIComponent(player.id)}`)} />
             </ButtonRail>
           </div>
         )}

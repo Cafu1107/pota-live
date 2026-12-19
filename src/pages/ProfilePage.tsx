@@ -106,7 +106,7 @@ function RecentGames({ rows }: { rows: GameLogRow[] }) {
         {rows.map((r, i) => {
           const day = new Date(r.date);
           const when = Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-          const result = [r.result, r.score].filter(Boolean).join(' ');
+          const result = [r.result, r.score?.replace(/\s*-\s*/, '–')].filter(Boolean).join(' ');
           return (
             <div key={r.gameId ?? `${r.date}-${i}`} className="log-row" role="row">
               <div className="log-game">

@@ -7,8 +7,8 @@ import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { HeadshotContent } from './components/Headshot';
 import { StateView } from './components/StateView';
-import { gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
-import { hasFavoriteTeam, playsIn, useFavorites } from './favorites';
+import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
+import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
 import { localDayOf, todayKey } from './pota/lib/time';
 
@@ -171,9 +171,7 @@ function FavoritesPage() {
           <ListItem
             key={`t-${t.leagueId}-${t.id}`}
             title={t.name}
-            subtitle={[leagueName(t.leagueId), next ? (next.status === 'live' ? 'Live now' : next.status === 'final' ? 'Played today' : 'Plays today') : '']
-              .filter(Boolean)
-              .join(' · ')}
+            subtitle={[leagueName(t.leagueId), dayNote(next)].filter(Boolean).join(' · ')}
             avatarSrc={t.logo}
             avatarAlt=""
             onClick={() => navigate(`/table/${t.leagueId}/${encodeURIComponent(t.id)}`)}
@@ -185,7 +183,7 @@ function FavoritesPage() {
         <ListItem
           key={`p-${p.leagueId}-${p.id}`}
           title={p.name}
-          subtitle={[p.teamName, leagueName(p.leagueId)].filter(Boolean).join(' · ')}
+          subtitle={[p.teamName, dayNote(games.find((g) => playsFor(p, g))) || leagueName(p.leagueId)].filter(Boolean).join(' · ')}
           avatarPrimaryContent={<HeadshotContent photo={p.photo} name={p.name} />}
           avatarBadgeSrc={p.teamLogo}
           avatarAlt={p.name}
@@ -194,6 +192,18 @@ function FavoritesPage() {
       ))}
     </VerticalList>
   );
+}
+
+/** The game is played by the favorite player's club, matched by name. */
+const playsFor = (p: FavoritePlayer, g: Game) =>
+  g.leagueId === p.leagueId && !!p.teamName && [g.home, g.away].some((x) => clubName(x.team) === p.teamName);
+
+/** Where a favorite's game on the slate stands, in two words. */
+function dayNote(g: Game | undefined): string {
+  if (!g) return '';
+  if (g.status === 'live') return 'Live now';
+  if (g.status === 'final') return 'Played today';
+  return g.start && localDayOf(g.start) !== todayKey() ? 'Plays tomorrow' : 'Plays today';
 }
 
 function ListHeading({ text, live = 0 }: { text: string; live?: number }) {
