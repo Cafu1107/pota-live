@@ -99,24 +99,35 @@ export async function loadSlate(): Promise<Slate> {
 
 // Turkish club names lead with the sponsor ("Yukatel Denizli Basket"), and TBF
 // sends no team code, so the code comes from the word that names the club.
-const TR_CODES: Array<[RegExp, string]> = [
-  [/FENERBAH/, 'FEN'], [/EFES/, 'EFS'], [/GALATASARAY/, 'GS'], [/BEŞİKTAŞ|BESIKTAS/, 'BJK'],
-  [/TÜRK TELEKOM|TURK TELEKOM/, 'TTB'], [/BAHÇEŞEHİR|BAHCESEHIR/, 'BAH'], [/TOFAŞ|TOFAS/, 'TOF'],
-  [/KARŞIYAKA|KARSIYAKA/, 'KSK'], [/PETKİM|PETKIM|ALİAĞA/, 'PET'], [/BANDIRMA/, 'BAN'],
-  [/DENİZLİ|DENIZLI/, 'DEN'], [/KÖRFEZ|KORFEZ/, 'KÖR'], [/BURSASPOR/, 'BUR'], [/MANİSA|MANISA/, 'MAN'],
-  [/MERKEZEFENDİ|MERKEZEFENDI/, 'MRK'], [/TRABZON/, 'TRA'], [/MERSİN|MERSIN/, 'MER'],
-  [/ESENLER/, 'ESE'], [/BÜYÜKÇEKMECE|BUYUKCEKMECE/, 'BÜY'], [/GAZİANTEP|GAZIANTEP/, 'GAZ'],
-  [/SAMSUN/, 'SAM'], [/UŞAK|USAK/, 'UŞA'], [/KONYA/, 'KON'], [/ANKARA/, 'ANK'], [/İZMİR|IZMIR/, 'İZM'],
+const TR_TEAMS: Array<[RegExp, string, string]> = [
+  [/FENERBAH/, 'FEN', 'Fenerbahçe'], [/EFES/, 'EFS', 'Anadolu Efes'], [/GALATASARAY/, 'GS', 'Galatasaray'],
+  [/BEŞİKTAŞ|BESIKTAS/, 'BJK', 'Beşiktaş'], [/TÜRK TELEKOM|TURK TELEKOM/, 'TTB', 'Türk Telekom'],
+  [/BAHÇEŞEHİR|BAHCESEHIR/, 'BAH', 'Bahçeşehir'], [/TOFAŞ|TOFAS/, 'TOF', 'Tofaş'], [/KARŞIYAKA|KARSIYAKA/, 'KSK', 'Karşıyaka'],
+  [/PETKİM|PETKIM|ALİAĞA/, 'PET', 'Aliağa Petkim'], [/BANDIRMA/, 'BAN', 'Bandırma'], [/DENİZLİ|DENIZLI/, 'DEN', 'Denizli'],
+  [/KÖRFEZ|KORFEZ/, 'KÖR', 'Körfez'], [/BURSASPOR/, 'BUR', 'Bursaspor'], [/MANİSA|MANISA/, 'MAN', 'Manisa'],
+  [/MERKEZEFENDİ|MERKEZEFENDI/, 'MRK', 'Merkezefendi'], [/TRABZON/, 'TRA', 'Trabzonspor'], [/MERSİN|MERSIN/, 'MER', 'Mersin'],
+  [/ESENLER/, 'ESE', 'Esenler'], [/BÜYÜKÇEKMECE|BUYUKCEKMECE/, 'BÜY', 'Büyükçekmece'], [/GAZİANTEP|GAZIANTEP/, 'GAZ', 'Gaziantep'],
+  [/SAMSUN/, 'SAM', 'Samsunspor'], [/UŞAK|USAK/, 'UŞA', 'Uşak'], [/KONYA/, 'KON', 'Konya'], [/ANKARA/, 'ANK', 'Ankara'],
+  [/İZMİR|IZMIR/, 'İZM', 'İzmir'],
 ];
+
+const trTeam = (side: Game['home']) => {
+  const upper = side.team.name.toLocaleUpperCase('tr');
+  return TR_TEAMS.find(([re]) => re.test(upper));
+};
 
 export function teamCode(side: Game['home']): string {
   const t = side.team;
   if (t.abbr) return t.abbr.toLocaleUpperCase('tr');
-  const upper = t.name.toLocaleUpperCase('tr');
-  const hit = TR_CODES.find(([re]) => re.test(upper));
+  const hit = trTeam(side);
   if (hit) return hit[1];
   const raw = t.short || t.name;
   return raw.length <= 4 ? raw.toLocaleUpperCase('tr') : raw.slice(0, 3).toLocaleUpperCase('tr');
+}
+
+/** The club's own name without the sponsor: "Denizli", "Fenerbahçe Beko". */
+export function teamName(side: Game['home']): string {
+  return trTeam(side)?.[2] ?? side.team.short ?? side.team.name;
 }
 
 export function teamLabel(side: Game['home']): string {

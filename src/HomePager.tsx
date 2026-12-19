@@ -1,13 +1,13 @@
-import { SubNavigationPager, VerticalList, ListItem } from '@wearables-ui-toolkit/mrbd';
+import { ListItem, SubNavigationPager, TextColor, TextStyle, TextView, VerticalList } from '@wearables-ui-toolkit/mrbd';
 import calendarFilled from '@wearables-ui-toolkit/icons/svg/calendar__filled.svg';
 import circleCheckFilled from '@wearables-ui-toolkit/icons/svg/circlecheck__filled.svg';
-import trophyFilled from '@wearables-ui-toolkit/icons/svg/trophy__filled.svg';
+import standingsFilled from '@wearables-ui-toolkit/icons/svg/standings__filled.svg';
 import { useNavigate } from 'react-router-dom';
-import { GameRow } from './components/GameRow';
+import { GameCard } from './components/GameCard';
 import { StateView } from './components/StateView';
-import { gameKey, leagueDefs } from './domain';
+import { gameKey, leagueDefs, leagueName, type Game } from './domain';
 import { useDomain } from './DomainContext';
-import { todayKey } from './pota/lib/time';
+import { localDayOf, todayKey } from './pota/lib/time';
 
 export function HomePager() {
   const { pageIndex, setPageIndex } = useDomain();
@@ -16,7 +16,7 @@ export function HomePager() {
       items={[
         { label: 'Today', icon: calendarFilled },
         { label: 'Results', icon: circleCheckFilled },
-        { label: 'Tables', icon: trophyFilled },
+        { label: 'Tables', icon: standingsFilled },
       ]}
       currentPageIndex={pageIndex}
       onPageChange={(i) => setPageIndex(i)}
@@ -41,10 +41,36 @@ function TodayPage() {
   const label = day && day !== todayKey() ? "Tomorrow's games" : "Today's games";
   return (
     <VerticalList insetForHeader ariaLabel={label}>
-      {games.map((g) => (
-        <GameRow key={gameKey(g)} game={g} />
-      ))}
+      {byLeague(games).map(([leagueId, list]) => [
+        <LeagueHeading key={`h-${leagueId}`} leagueId={leagueId} games={list} />,
+        ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
+      ])}
     </VerticalList>
+  );
+}
+
+/** Games grouped by league, leagues in the order their first game appears. */
+function byLeague(games: Game[], perDay = false): Array<[string, Game[]]> {
+  const groups = new Map<string, Game[]>();
+  for (const g of games) {
+    const k = perDay ? `${g.leagueId}|${localDayOf(g.start)}` : g.leagueId;
+    groups.set(k, [...(groups.get(k) ?? []), g]);
+  }
+  return [...groups.entries()];
+}
+
+function LeagueHeading({ leagueId, games, day = false }: { leagueId: string; games: Game[]; day?: boolean }) {
+  const round = day
+    ? new Date(games[0].start).toLocaleDateString('en-GB', { weekday: 'long' })
+    : games.find((g) => g.round)?.round;
+  const live = games.filter((g) => g.status === 'live').length;
+  return (
+    <div className="league-heading">
+      <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+        {[leagueName(leagueId), round].filter(Boolean).join(' · ').toUpperCase()}
+      </TextView>
+      {live > 0 && <span className="uit-text-meta2-emphasized live-text">{`${live} LIVE`}</span>}
+    </div>
   );
 }
 
@@ -60,9 +86,10 @@ function ResultsPage() {
   if (results.length === 0) return <StateView kind="empty" title="No recent finals" body="No games in the last two days." />;
   return (
     <VerticalList insetForHeader ariaLabel="Recent results">
-      {results.map((g) => (
-        <GameRow key={gameKey(g)} game={g} results />
-      ))}
+      {byLeague(results, true).map(([groupKey, list]) => [
+        <LeagueHeading key={`h-${groupKey}`} leagueId={list[0].leagueId} games={list} day />,
+        ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
+      ])}
     </VerticalList>
   );
 }

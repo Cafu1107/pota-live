@@ -114,3 +114,323 @@ body,
   align-items: center;
   gap: var(--uit-spacing-2xs);
 }
+
+/* ---------- v0.3: broadcast look ---------- */
+
+/* Live marker: a positive dot with the clock beside it. */
+.live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--uit-spacing-xsmall);
+}
+
+.live-dot {
+  inline-size: var(--uit-spacing-small);
+  block-size: var(--uit-spacing-small);
+  border-radius: var(--uit-corner-radius-full);
+  background: var(--uit-color-persistent-positive);
+  flex: none;
+}
+
+.live-text {
+  color: var(--uit-color-persistent-positive);
+}
+
+/* Home list: league heading above its games. */
+.league-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--uit-spacing-medium);
+  padding-block: var(--uit-spacing-small) 0;
+  padding-inline: var(--uit-spacing-large);
+}
+
+.game-card {
+  inline-size: 100%;
+}
+
+.game-card-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25%;
+  align-items: center;
+  gap: var(--uit-spacing-large);
+  padding-block: var(--uit-spacing-medium);
+  padding-inline: var(--uit-spacing-large);
+}
+
+.game-card-teams {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-xsmall);
+  min-inline-size: 0;
+}
+
+.game-card-team {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--uit-spacing-medium);
+}
+
+.game-card-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-card-score {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.game-card-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--uit-spacing-2xs);
+  padding-inline-start: var(--uit-spacing-large);
+  border-inline-start: var(--uit-spacing-2xs) solid var(--uit-color-border-primary);
+  min-block-size: 100%;
+  justify-content: center;
+}
+
+.game-card-bell {
+  display: inline-flex;
+  color: var(--uit-color-icon-accent);
+}
+
+/* Game: team identity under each crest. */
+.team-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--uit-spacing-xsmall);
+  min-inline-size: 0;
+}
+
+.team-bar {
+  inline-size: 40%;
+  block-size: var(--uit-spacing-2xs);
+  border-radius: var(--uit-corner-radius-full);
+}
+
+.team-dot {
+  inline-size: var(--uit-spacing-small);
+  block-size: var(--uit-spacing-small);
+  border-radius: var(--uit-corner-radius-full);
+  flex: none;
+}
+
+.score-digits {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-small);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-line {
+  text-align: center;
+  color: var(--uit-color-text-accent);
+}
+
+/* One play: a team-colored mark, the play, then when and the score. */
+.play-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--uit-spacing-medium);
+  align-items: stretch;
+}
+
+.play-mark {
+  inline-size: var(--uit-spacing-2xs);
+  border-radius: var(--uit-corner-radius-full);
+  background: var(--uit-color-border-primary);
+}
+
+.plays {
+  gap: var(--uit-spacing-medium);
+}
+
+/* Stats: matchup header and two-sided comparison bars. */
+.matchup-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--uit-spacing-medium);
+}
+
+.matchup-side {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-small);
+}
+
+.matchup-away {
+  flex-direction: row-reverse;
+}
+
+.compare-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-medium);
+}
+
+.compare-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-xsmall);
+}
+
+.compare-values {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--uit-spacing-small);
+}
+
+.compare-values > :last-child {
+  text-align: end;
+}
+
+.compare-track {
+  display: flex;
+  gap: var(--uit-spacing-2xs);
+  block-size: var(--uit-spacing-xsmall);
+}
+
+.compare-track > span {
+  border-radius: var(--uit-corner-radius-full);
+  min-inline-size: var(--uit-spacing-2xs);
+}
+
+.leaders {
+  gap: var(--uit-spacing-medium);
+}
+
+.leader-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--uit-spacing-small);
+}
+
+.leader-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-small);
+  min-inline-size: 0;
+}
+
+.leader-end {
+  flex-direction: row-reverse;
+  text-align: end;
+}
+
+.leader-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+/* Shots: two half courts side by side. */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--uit-spacing-large);
+}
+
+.shot-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-small);
+  min-inline-size: 0;
+}
+
+.shot-head {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-small);
+}
+
+.shot-head > :last-child {
+  margin-inline-start: auto;
+}
+
+.shot-court {
+  inline-size: 100%;
+  block-size: auto;
+  display: block;
+}
+
+.court-lines {
+  stroke: var(--uit-color-border-primary);
+}
+
+.court-lines > * {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5;
+}
+
+.court-paint {
+  fill: var(--uit-color-background-inset);
+}
+
+.shot-miss {
+  stroke: var(--uit-color-icon-placeholder);
+  stroke-width: 0.12;
+}
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--uit-spacing-xsmall);
+}
+
+/* Flow: score-margin chart with period labels. */
+.flow-legend {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--uit-spacing-medium);
+}
+
+.flow-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--uit-spacing-small);
+}
+
+.flow-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-xsmall);
+}
+
+.flow-chart {
+  inline-size: 100%;
+  aspect-ratio: 5 / 2;
+  display: block;
+}
+
+.chart-axis {
+  stroke: var(--uit-color-text-primary);
+  stroke-width: 1;
+}
+
+.chart-grid {
+  stroke: var(--uit-color-border-primary);
+  stroke-width: 1;
+}
+
+.flow-axis {
+  display: flex;
+}
+
+.flow-axis > * {
+  flex-basis: 0;
+  text-align: center;
+}
+
+.stat-grid-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

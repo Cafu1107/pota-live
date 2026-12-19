@@ -6,12 +6,20 @@ import {
   Page,
   Panel,
   ScrollView,
+  SubNavigationPager,
   TextColor,
   TextStyle,
   TextView,
   Toast,
 } from '@wearables-ui-toolkit/mrbd';
+import chartBarFilled from '@wearables-ui-toolkit/icons/svg/chartbar__filled.svg';
+import dartsFilled from '@wearables-ui-toolkit/icons/svg/darts__filled.svg';
+import lineChartFilled from '@wearables-ui-toolkit/icons/svg/linechart__filled.svg';
+import stadiumFilled from '@wearables-ui-toolkit/icons/svg/buildingstadium__filled.svg';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { buildFlow, compareBars, currentRun, gameColors, pct, zoneStats, type Flow, type Side } from '../analysis';
+import { CompareRow, FlowAxis, FlowChart, ShotCourt } from '../components/game/Charts';
 import { StateView } from '../components/StateView';
 import {
   describePlay,
@@ -24,19 +32,30 @@ import {
   statusText,
   teamCode,
   teamLabel,
+  teamName,
   type Game,
   type GameDetail,
+  type Play,
 } from '../domain';
 import { useDomain } from '../DomainContext';
 import { useGameDetail } from '../useRemote';
 
+const SIDES: Side[] = ['home', 'away'];
+
+/** Last tab per game, so returning from the box score keeps the place. */
+const lastTab = new Map<string, number>();
+
 export function GamePage() {
   const { leagueId = '', id = '' } = useParams();
-  const { findGame, isFollowed, toggleFollow } = useDomain();
-  const navigate = useNavigate();
+  const { findGame } = useDomain();
   const remote = useGameDetail(leagueId, id);
   const detail = remote.data;
-  const game: Game | undefined = detail ? freshestGame(detail) : findGame(leagueId, id);
+  const listed = findGame(leagueId, id);
+  const fresh = detail ? freshestGame(detail) : undefined;
+  // The detail feed can lack the round the schedule had.
+  const game: Game | undefined = fresh ? { ...fresh, round: fresh.round ?? listed?.round } : listed;
+  const key = `${leagueId}:${id}`;
+  const [tab, setTab] = useState(() => lastTab.get(key) ?? 0);
 
   if (!game) {
     return (
@@ -50,12 +69,153 @@ export function GamePage() {
     );
   }
 
+  if (game.status !== 'live' && game.status !== 'final') return <PreviewPage game={game} />;
+
+  return (
+    <SubNavigationPager
+      items={[
+        { label: 'Game', icon: stadiumFilled },
+        { label: 'Stats', icon: chartBarFilled },
+        { label: 'Shots', icon: dartsFilled },
+        { label: 'Flow', icon: lineChartFilled },
+      ]}
+      currentPageIndex={tab}
+      onPageChange={(i) => {
+        lastTab.set(key, i);
+        setTab(i);
+      }}
+      homeIndex={0}
+      ariaLabel={`${teamLabel(game.home)} against ${teamLabel(game.away)}`}
+    >
+      <OverviewTab game={game} detail={detail} />
+      <StatsTab game={game} detail={detail} />
+      <ShotsTab game={game} detail={detail} />
+      <FlowTab game={game} detail={detail} />
+    </SubNavigationPager>
+  );
+}
+
+// ---------- shared pieces ----------
+
+function Eyebrow({ game }: { game: Game }) {
+  return (
+    <TextView as="p" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+      {[leagueName(game.leagueId), game.round].filter(Boolean).join(' · ').toUpperCase()}
+    </TextView>
+  );
+}
+
+function LiveStatus({ text }: { text: string }) {
+  return (
+    <span className="live-status">
+      <span className="live-dot" aria-hidden="true" />
+      <span className="uit-text-meta1-emphasized live-text">{text}</span>
+    </span>
+  );
+}
+
+function TeamHead({ game, side, colors }: { game: Game; side: Side; colors: Record<Side, string> }) {
+  return (
+    <div className="team-head">
+      <Avatar src={game[side].team.logo} alt={teamLabel(game[side])} size={AvatarSize.LARGE} />
+      <TextView as="p" textStyle={TextStyle.LABEL_EMPHASIZED}>
+        {teamCode(game[side])}
+      </TextView>
+      <span className="team-bar" style={{ background: colors[side] }} aria-hidden="true" />
+    </div>
+  );
+}
+
+function Scoreboard({ game, colors }: { game: Game; colors: Record<Side, string> }) {
   const live = game.status === 'live';
-  const scheduled = game.status === 'scheduled';
+  const h = game.home.score ?? 0;
+  const a = game.away.score ?? 0;
+  const ahead = (s: Side) => (s === 'home' ? h >= a : a >= h);
+  const score = (s: Side) => (
+    <TextView as="span" textStyle={TextStyle.NUMERAL2} textColor={ahead(s) ? TextColor.PRIMARY : TextColor.SECONDARY}>
+      {String(game[s].score ?? 0)}
+    </TextView>
+  );
+  return (
+    <div className="scoreboard">
+      <TeamHead game={game} side="home" colors={colors} />
+      <div className="score-center">
+        <div className="score-digits" aria-live={live ? 'polite' : undefined} aria-label={`${h} to ${a}`}>
+          {score('home')}
+          <TextView as="span" textStyle={TextStyle.HEADING2} textColor={TextColor.SECONDARY}>
+            –
+          </TextView>
+          {score('away')}
+        </div>
+        {live ? (
+          <LiveStatus text={statusText(game)} />
+        ) : (
+          <TextView as="p" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY}>
+            {statusText(game)}
+          </TextView>
+        )}
+      </div>
+      <TeamHead game={game} side="away" colors={colors} />
+    </div>
+  );
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+      {children}
+    </TextView>
+  );
+}
+
+function Missing({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="fact">
+      <TextView as="p" textStyle={TextStyle.BODY2_EMPHASIZED}>
+        {title}
+      </TextView>
+      <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
+        {body}
+      </TextView>
+    </div>
+  );
+}
+
+/** One scrollable panel: the vertical owner of a pager page. */
+function TabPanel({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <ScrollView insetForHeader tabIndex={0} ariaLabel={label}>
+      <Panel width="100%">
+        <div className="content-inset">{children}</div>
+      </Panel>
+    </ScrollView>
+  );
+}
+
+function Stat({ value, word }: { value: string; word: string }) {
+  return (
+    <div className="stat">
+      <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
+        {value}
+      </TextView>
+      <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+        {word}
+      </TextView>
+    </div>
+  );
+}
+
+// ---------- Game ----------
+
+function OverviewTab({ game, detail }: { game: Game; detail?: GameDetail }) {
+  const navigate = useNavigate();
+  const { isFollowed, toggleFollow } = useDomain();
+  const colors = useMemo(() => gameColors(game), [game]);
+  const live = game.status === 'live';
   const following = isFollowed(game);
   const hasBox = !!detail?.box && (detail.box.home.players.length > 0 || detail.box.away.players.length > 0);
-  const hasPlays = recentPlays(detail?.plays, 1).length > 0;
-  const base = `/game/${leagueId}/${encodeURIComponent(id)}`;
+  const run = live ? currentRun(detail?.plays) : null;
+  const base = `/game/${game.leagueId}/${encodeURIComponent(game.id)}`;
 
   const handleFollow = () => {
     const now = toggleFollow(game);
@@ -63,183 +223,362 @@ export function GamePage() {
   };
 
   return (
-    <Page headerText={live ? 'Live game' : scheduled ? 'Preview' : 'Final'} enableSystemBarInset={false}>
-      <div className="action-page-shell">
-        <ScrollView insetForHeader tabIndex={0} ariaLabel={`${teamLabel(game.home)} against ${teamLabel(game.away)}`}>
-          <Panel width="100%">
-            <div className="content-inset">
-              <TextView as="p" textStyle={TextStyle.LABEL} textColor={TextColor.SECONDARY}>
-                {[leagueName(game.leagueId), game.round].filter(Boolean).join(' · ').toUpperCase()}
-              </TextView>
-              <Scoreboard game={game} />
-              {!scheduled && <PeriodGrid game={game} />}
-              {scheduled && <Preview game={game} />}
-              {detail && <Leaders detail={detail} />}
-              {detail && hasPlays && <LastPlay detail={detail} />}
-            </div>
-          </Panel>
-        </ScrollView>
-        <div className="action-dock">
-          <ButtonRail>
-            {!(game.status === 'final') && (
-              <Button title={following ? 'Unfollow' : 'Follow'} onClick={handleFollow} />
-            )}
-            <Button title="Box score" disabled={!hasBox} onClick={() => navigate(`${base}/box`)} />
-            <Button title="Plays" disabled={!hasPlays} onClick={() => navigate(`${base}/plays`)} />
-          </ButtonRail>
-        </div>
-      </div>
-    </Page>
-  );
-}
-
-function Side({ side, align }: { side: Game['home']; align: 'start' | 'end' }) {
-  return (
-    <div className={`score-side score-side-${align}`}>
-      <Avatar src={side.team.logo} alt={teamLabel(side)} size={AvatarSize.LARGE} />
-      <TextView as="p" textStyle={TextStyle.LABEL_EMPHASIZED}>
-        {teamCode(side)}
-      </TextView>
-    </div>
-  );
-}
-
-function Scoreboard({ game }: { game: Game }) {
-  const scheduled = game.status === 'scheduled';
-  const live = game.status === 'live';
-  return (
-    <div className="scoreboard">
-      <Side side={game.home} align="start" />
-      <div className="score-center">
-        {scheduled ? (
-          <TextView as="p" textStyle={TextStyle.HEADING2}>
-            {game.timeTbd ? 'TBD' : formatPointInTime(game.start)}
-          </TextView>
-        ) : (
-          <TextView as="p" textStyle={TextStyle.NUMERAL2} aria-live={live ? 'polite' : undefined}>
-            {game.home.score ?? 0}–{game.away.score ?? 0}
+    <div className="action-page-shell">
+      <TabPanel label="Score">
+        <Eyebrow game={game} />
+        <Scoreboard game={game} colors={colors} />
+        {run && (
+          <TextView as="p" textStyle={TextStyle.META1_EMPHASIZED} className="run-line">
+            {`${teamName(game[run.side])} on a ${run.for}–0 run`}
           </TextView>
         )}
-        <TextView as="p" textStyle={TextStyle.META1_EMPHASIZED} textColor={live ? TextColor.ACCENT : TextColor.SECONDARY}>
-          {scheduled ? 'Tip-off' : statusText(game)}
-        </TextView>
+        <PeriodTable game={game} />
+        {detail && <LastPlay detail={detail} game={game} colors={colors} />}
+      </TabPanel>
+      <div className="action-dock">
+        <ButtonRail>
+          {live && <Button title={following ? 'Unfollow' : 'Follow'} onClick={handleFollow} />}
+          <Button title="Box score" disabled={!hasBox} onClick={() => navigate(`${base}/box`)} />
+        </ButtonRail>
       </div>
-      <Side side={game.away} align="end" />
     </div>
   );
 }
 
-function PeriodGrid({ game }: { game: Game }) {
+function PeriodTable({ game }: { game: Game }) {
   const labels = periodLabels(game);
   if (game.home.periods.length === 0) return null;
-  const cell = (v: number | undefined) => (v === undefined ? '–' : String(v));
+  const won = (s: Side, i: number) => {
+    const mine = game[s].periods[i];
+    const theirs = game[s === 'home' ? 'away' : 'home'].periods[i];
+    return mine !== undefined && theirs !== undefined && mine > theirs;
+  };
   return (
-    <div className="period-grid" style={{ gridTemplateColumns: `auto repeat(${labels.length}, 1fr)` }} role="table" aria-label="Points by period">
-      <span role="cell" />
+    <div
+      className="period-grid"
+      style={{ gridTemplateColumns: `auto repeat(${labels.length}, minmax(0, 1fr))` }}
+      role="table"
+      aria-label="Points by period"
+    >
+      <span />
       {labels.map((l) => (
         <TextView key={l} as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
           {l}
         </TextView>
       ))}
-      {(['home', 'away'] as const).map((s) => (
-        <PeriodRow key={s} code={teamCode(game[s])} values={labels.map((_, i) => cell(game[s].periods[i]))} />
-      ))}
+      {SIDES.map((s) => [
+        <TextView key={`${s}-c`} as="span" textStyle={TextStyle.META1_EMPHASIZED}>
+          {teamCode(game[s])}
+        </TextView>,
+        ...labels.map((_, i) => (
+          <TextView
+            key={`${s}-${i}`}
+            as="span"
+            textStyle={won(s, i) ? TextStyle.META1_EMPHASIZED : TextStyle.META1}
+            textColor={won(s, i) ? TextColor.PRIMARY : TextColor.SECONDARY}
+          >
+            {game[s].periods[i] === undefined ? '–' : String(game[s].periods[i])}
+          </TextView>
+        )),
+      ])}
     </div>
   );
 }
 
-function PeriodRow({ code, values }: { code: string; values: string[] }) {
-  return (
-    <>
-      <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED}>
-        {code}
-      </TextView>
-      {values.map((v, i) => (
-        <TextView key={i} as="span" textStyle={TextStyle.META1}>
-          {v}
-        </TextView>
-      ))}
-    </>
-  );
-}
-
-function Preview({ game }: { game: Game }) {
-  const facts = [game.venue, game.city].filter(Boolean).join(', ');
-  const records = game.home.record && game.away.record ? `${teamCode(game.home)} ${game.home.record}  ·  ${teamCode(game.away)} ${game.away.record}` : '';
-  if (!facts && !records) return null;
+function LastPlay({ detail, game, colors }: { detail: GameDetail; game: Game; colors: Record<Side, string> }) {
+  const last = recentPlays(detail.plays, 10).find((p) => p.kind !== 'period');
+  if (!last) return null;
   return (
     <div className="fact">
-      {facts && (
-        <TextView as="p" textStyle={TextStyle.BODY2}>
-          {facts}
-        </TextView>
-      )}
-      {records && (
-        <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
-          {records}
-        </TextView>
-      )}
+      <SectionLabel>{game.status === 'live' ? 'LAST PLAY' : 'FINAL PLAY'}</SectionLabel>
+      <PlayLine play={last} game={game} colors={colors} />
     </div>
   );
 }
 
-const LEADER_WORD = { pts: 'PTS', reb: 'REB', ast: 'AST' } as const;
-
-function Leaders({ detail }: { detail: GameDetail }) {
-  const pick = (side: 'home' | 'away', key: 'pts' | 'reb' | 'ast') =>
-    detail.leaders?.find((l) => l.side === side && l.key === key);
-  const rows = (['pts', 'reb', 'ast'] as const)
-    .map((key) => ({ key, home: pick('home', key), away: pick('away', key) }))
-    .filter((r) => r.home || r.away);
-  if (rows.length === 0) return null;
+function PlayLine({ play, game, colors }: { play: Play; game: Game; colors: Record<Side, string> }) {
+  const scoring = !!play.made && (play.points ?? 0) > 0;
+  const score = play.homeScore !== undefined && play.awayScore !== undefined ? `${play.homeScore}–${play.awayScore}` : '';
+  const when = `${play.period > 4 ? 'OT' : `Q${play.period}`} ${play.clock}`;
   return (
-    <div className="fact">
-      <TextView as="p" textStyle={TextStyle.LABEL} textColor={TextColor.SECONDARY}>
-        LEADERS
-      </TextView>
-      <div className="leader-grid">
-        {rows.map((r) => (
-          <LeaderRow key={r.key} word={LEADER_WORD[r.key]} home={r.home} away={r.away} />
-        ))}
+    <div className="play-line">
+      <span className="play-mark" style={play.side ? { background: colors[play.side] } : undefined} aria-hidden="true" />
+      <div className="fact">
+        <TextView as="p" textStyle={scoring ? TextStyle.BODY2_EMPHASIZED : TextStyle.BODY2}>
+          {describePlay(play)}
+        </TextView>
+        <TextView as="p" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
+          {[when, play.side ? teamCode(game[play.side]) : '', score].filter(Boolean).join(' · ')}
+        </TextView>
       </div>
     </div>
   );
 }
 
+// ---------- Stats ----------
+
+function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
+  const colors = useMemo(() => gameColors(game), [game]);
+  const bars = useMemo(() => (detail ? compareBars(detail) : []), [detail]);
+  return (
+    <TabPanel label="Team stats">
+      <MatchupHeader game={game} colors={colors} />
+      {bars.length === 0 ? (
+        <Missing title="No team stats yet" body="They appear once the first shots are in." />
+      ) : (
+        <div className="compare-list">
+          {bars.map((b) => (
+            <CompareRow key={b.key} bar={b} colors={colors} />
+          ))}
+        </div>
+      )}
+      {detail && <Leaders detail={detail} />}
+    </TabPanel>
+  );
+}
+
+function MatchupHeader({ game, colors }: { game: Game; colors: Record<Side, string> }) {
+  const side = (s: Side) => (
+    <div className={`matchup-side matchup-${s}`}>
+      <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
+      <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
+        {teamCode(game[s])}
+      </TextView>
+      <span className="team-dot" style={{ background: colors[s] }} aria-hidden="true" />
+    </div>
+  );
+  return (
+    <div className="matchup-header">
+      {side('home')}
+      <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY}>
+        {`${game.home.score ?? 0}–${game.away.score ?? 0}`}
+      </TextView>
+      {side('away')}
+    </div>
+  );
+}
+
+const LEADER_KEYS = [
+  ['pts', 'POINTS'],
+  ['reb', 'REBOUNDS'],
+  ['ast', 'ASSISTS'],
+] as const;
+
 type Leader = NonNullable<GameDetail['leaders']>[number] | undefined;
 
-function LeaderRow({ word, home, away }: { word: string; home: Leader; away: Leader }) {
-  const text = (l: Leader) => (l ? `${shortName(l.name)} ${l.value}` : '–');
+function Leaders({ detail }: { detail: GameDetail }) {
+  const rows = LEADER_KEYS.map(([key, word]) => ({
+    word,
+    home: detail.leaders?.find((l) => l.side === 'home' && l.key === key),
+    away: detail.leaders?.find((l) => l.side === 'away' && l.key === key),
+  })).filter((r) => r.home || r.away);
+  if (!rows.length) return null;
+  return (
+    <div className="fact leaders">
+      <SectionLabel>LEADERS</SectionLabel>
+      {rows.map((r) => (
+        <div key={r.word} className="leader-row">
+          <LeaderCell leader={r.home} align="start" />
+          <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+            {r.word}
+          </TextView>
+          <LeaderCell leader={r.away} align="end" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LeaderCell({ leader, align }: { leader: Leader; align: 'start' | 'end' }) {
+  if (!leader) return <span />;
+  return (
+    <div className={`leader-cell leader-${align}`}>
+      <Avatar src={leader.photo} alt="" size={AvatarSize.SMALL} />
+      <div className="leader-text">
+        <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
+          {String(leader.value)}
+        </TextView>
+        <TextView as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
+          {shortName(leader.name)}
+        </TextView>
+      </div>
+    </div>
+  );
+}
+
+// ---------- Shots ----------
+
+const ZONES = [
+  ['PAINT', 'paint'],
+  ['MID', 'mid'],
+  ['3PT', 'three'],
+] as const;
+
+function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
+  const colors = useMemo(() => gameColors(game), [game]);
+  const shots = detail?.shots ?? [];
+  return (
+    <TabPanel label="Shot chart">
+      {shots.length === 0 ? (
+        <Missing title="No shot chart" body="The source has not sent shot locations for this game." />
+      ) : (
+        <>
+          <div className="shot-grid">
+            {SIDES.map((s) => {
+              const mine = shots.filter((x) => x.side === s);
+              const z = zoneStats(mine);
+              return (
+                <div key={s} className="shot-col">
+                  <div className="shot-head">
+                    <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
+                    <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
+                      {teamCode(game[s])}
+                    </TextView>
+                    <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY}>
+                      {`${z.all.made}/${z.all.att} · ${pct(z.all)}`}
+                    </TextView>
+                  </div>
+                  <ShotCourt shots={mine} color={colors[s]} label={`${teamLabel(game[s])}: ${z.all.made} made of ${z.all.att}`} />
+                  <div className="zone-grid">
+                    {ZONES.map(([word, zone]) => (
+                      <div key={word} className="stat">
+                        <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED}>
+                          {pct(z[zone])}
+                        </TextView>
+                        <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+                          {word}
+                        </TextView>
+                        <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+                          {`${z[zone].made}/${z[zone].att}`}
+                        </TextView>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <TextView as="p" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
+            Dots are makes, crosses are misses.
+          </TextView>
+        </>
+      )}
+    </TabPanel>
+  );
+}
+
+// ---------- Flow ----------
+
+function FlowTab({ game, detail }: { game: Game; detail?: GameDetail }) {
+  const colors = useMemo(() => gameColors(game), [game]);
+  const flow = useMemo(() => (detail ? buildFlow(detail) : null), [detail]);
+  const plays = recentPlays(detail?.plays, 20);
+  return (
+    <TabPanel label="Game flow">
+      {flow ? (
+        <FlowSection game={game} flow={flow} colors={colors} />
+      ) : (
+        <Missing title="No game flow yet" body="It builds from the play-by-play." />
+      )}
+      {plays.length > 0 && (
+        <div className="fact plays">
+          <SectionLabel>{game.status === 'live' ? 'LATEST PLAYS' : 'LAST PLAYS'}</SectionLabel>
+          {plays.map((p) => (
+            <PlayLine key={p.id} play={p} game={game} colors={colors} />
+          ))}
+        </div>
+      )}
+    </TabPanel>
+  );
+}
+
+function FlowSection({ game, flow, colors }: { game: Game; flow: Flow; colors: Record<Side, string> }) {
+  const label = `Score margin. Biggest lead ${teamCode(game.home)} ${flow.biggest.home}, ${teamCode(game.away)} ${flow.biggest.away}`;
   return (
     <>
-      <TextView as="span" textStyle={TextStyle.META1}>
-        {text(home)}
-      </TextView>
-      <TextView as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
-        {word}
-      </TextView>
-      <TextView as="span" textStyle={TextStyle.META1}>
-        {text(away)}
-      </TextView>
+      <div className="flow-legend">
+        {SIDES.map((s) => (
+          <div key={s} className="flow-legend-item">
+            <span className="team-dot" style={{ background: colors[s] }} aria-hidden="true" />
+            <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED}>
+              {teamCode(game[s])}
+            </TextView>
+            <TextView as="span" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
+              {`max lead ${flow.biggest[s]}`}
+            </TextView>
+          </div>
+        ))}
+      </div>
+      <div className="flow-wrap">
+        <FlowChart flow={flow} colors={colors} label={label} />
+        <FlowAxis flow={flow} />
+      </div>
+      <div className="stat-grid stat-grid-2">
+        <Stat value={String(flow.leadChanges)} word="LEAD CHANGES" />
+        <Stat value={String(flow.ties)} word="TIMES TIED" />
+      </div>
     </>
   );
 }
 
-function LastPlay({ detail }: { detail: GameDetail }) {
-  const [last] = recentPlays(detail.plays, 1);
-  if (!last) return null;
-  const score = last.homeScore !== undefined && last.awayScore !== undefined ? `  ·  ${last.homeScore}–${last.awayScore}` : '';
+// ---------- before tip-off ----------
+
+function PreviewPage({ game }: { game: Game }) {
+  const { isFollowed, toggleFollow } = useDomain();
+  const colors = useMemo(() => gameColors(game), [game]);
+  const following = isFollowed(game);
+  const scheduled = game.status === 'scheduled';
+  const facts = [game.venue, game.city].filter(Boolean).join(', ');
+  const records = SIDES.filter((s) => game[s].record);
+  const handleFollow = () => {
+    const now = toggleFollow(game);
+    Toast.show(now ? 'Following: every break read aloud' : 'Stopped following');
+  };
   return (
-    <div className="fact">
-      <TextView as="p" textStyle={TextStyle.LABEL} textColor={TextColor.SECONDARY}>
-        LAST PLAY
-      </TextView>
-      <TextView as="p" textStyle={TextStyle.BODY2}>
-        {describePlay(last)}
-      </TextView>
-      <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
-        {`${last.period > 4 ? 'OT' : `Q${last.period}`} ${last.clock}${score}`}
-      </TextView>
-    </div>
+    <Page headerText={scheduled ? 'Preview' : statusText(game)} enableSystemBarInset={false}>
+      <div className="action-page-shell">
+        <ScrollView insetForHeader tabIndex={0} ariaLabel={`${teamLabel(game.home)} against ${teamLabel(game.away)}`}>
+          <Panel width="100%">
+            <div className="content-inset">
+              <Eyebrow game={game} />
+              <div className="scoreboard">
+                <TeamHead game={game} side="home" colors={colors} />
+                <div className="score-center">
+                  <TextView as="p" textStyle={TextStyle.HEADING1}>
+                    {game.timeTbd ? 'TBD' : formatPointInTime(game.start)}
+                  </TextView>
+                  <TextView as="p" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY}>
+                    {scheduled ? 'TIP-OFF' : statusText(game).toUpperCase()}
+                  </TextView>
+                </div>
+                <TeamHead game={game} side="away" colors={colors} />
+              </div>
+              {records.length === 2 && (
+                <div className="stat-grid stat-grid-2">
+                  {SIDES.map((s) => (
+                    <Stat key={s} value={game[s].record!} word={`${teamCode(game[s])} RECORD`} />
+                  ))}
+                </div>
+              )}
+              {facts && (
+                <div className="fact">
+                  <SectionLabel>VENUE</SectionLabel>
+                  <TextView as="p" textStyle={TextStyle.BODY2}>
+                    {facts}
+                  </TextView>
+                </div>
+              )}
+            </div>
+          </Panel>
+        </ScrollView>
+        {scheduled && (
+          <div className="action-dock">
+            <ButtonRail>
+              <Button title={following ? 'Unfollow' : 'Follow'} onClick={handleFollow} />
+            </ButtonRail>
+          </div>
+        )}
+      </div>
+    </Page>
   );
 }
