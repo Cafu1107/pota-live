@@ -18,7 +18,7 @@ Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, Eu
    Or add a web app by URL: `https://cafu1107.github.io/pota-live/`
 3. Open **Pota Live** from the apps list on the glasses.
 
-No store, account or sign-in needed. The app keeps only the games you follow and a cache of team colors, on the device.
+No store, account or sign-in needed. The app keeps only the games you follow, your favorites and a cache of team colors, on the device.
 
 ## What it does
 
@@ -26,19 +26,21 @@ No store, account or sign-in needed. The app keeps only the games you follow and
 |---|---|
 | <img src="docs/screens/01-today.png" width="300"> | **Today:** every game, grouped by league, NBA first. Live games show the clock; finished ones dim the losing side. |
 | <img src="docs/screens/02-game.png" width="300"> | **Game:** broadcast-style scoreboard, points per quarter, the last play. **Follow** a live game and the glasses speaker reads the score at every break. |
-| <img src="docs/screens/03-stats.png" width="300"> | **Stats:** team comparison bars and game leaders with player photos. |
-| <img src="docs/screens/04-shots.png" width="300"> | **Shots:** shot charts on the right court (NBA or FIBA markings) with paint, mid-range and three-point splits. |
+| <img src="docs/screens/03-stats.png" width="300"> | **Stats:** team comparison bars and game leaders with player photos. Pick a leader to open their page. |
+| <img src="docs/screens/04-shots.png" width="300"> | **Shots:** shot charts on the right court (NBA or FIBA markings) with paint, mid-range and three-point splits. Pick a crest to open the team. |
 | <img src="docs/screens/05-flow.png" width="300"> | **Flow:** score margin over the game, lead changes, ties and the latest plays. |
 | <img src="docs/screens/06-player.png" width="300"> | **Player:** this game's line, shooting, season averages and bio. |
 | <img src="docs/screens/07-table.png" width="300"> | **Tables:** standings with playoff and play-in zones, last-five form, or East/West tabs with games behind and streaks for the NBA. |
 | <img src="docs/screens/08-team.png" width="300"> | **Team:** record, form, next game, season averages, roster and schedule. |
+| <img src="docs/screens/09-favorites.png" width="300"> | **Favorites:** star teams and players. Your teams' games lead the Today list and get their own tab with recent results. |
+| <img src="docs/screens/10-profile.png" width="300"> | **Profile:** any player from a roster or your favorites: season averages, bio and the latest five games. |
 
 ## Built for the glasses
 
 - **[UI Toolkit for Meta Ray-Ban Display](https://github.com/meta/meta-ray-ban-display-ui-toolkit-web)** components and tokens only, D-pad focus, system Back (no in-app back button, per Meta's guidelines).
 - **Additive display:** black is transparent, so everything sits on black. Team colors come from the feed or are read from the club crest, then lifted until they pass 3:1 contrast on the dark surface.
-- **Under budget:** about 256 KB gzip on first load (Meta's limit is 300 KB). Data is polled only while the app is on screen.
-- **Input quirks handled:** taps during page transitions and taps through the sub-navigation scrim no longer open whatever is underneath, unseen.
+- **Under budget:** about 280 KB gzip on first load, scripts and styles together (Meta's limit is 300 KB). Data is polled only while the app is on screen.
+- **Input quirks handled:** taps during page transitions and taps through the sub-navigation scrim no longer open whatever is underneath, unseen. On scrolling pages the D-pad steps into links once they are on screen, after reading past the text above them.
 - **Local conventions:** NBA games list the visitors first (BOS @ LAL); European games lead with the hosts.
 
 ## Run it locally
