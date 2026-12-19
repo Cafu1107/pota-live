@@ -29,7 +29,7 @@ No store, account or sign-in needed. The app keeps only the games you follow, yo
 | <img src="docs/screens/03-stats.png" width="300"> | **Stats:** team comparison bars and game leaders with player photos. Pick a leader to open their page. |
 | <img src="docs/screens/04-shots.png" width="300"> | **Shots:** shot charts on the right court (NBA or FIBA markings) with paint, mid-range and three-point splits. Pick a crest to open the team. |
 | <img src="docs/screens/05-flow.png" width="300"> | **Flow:** score margin over the game, lead changes, ties and the latest plays. |
-| <img src="docs/screens/06-player.png" width="300"> | **Player:** this game's line, shooting, season averages and bio. |
+| <img src="docs/screens/06-player.png" width="300"> | **Player:** this game's line, shooting, season averages and bio, with Favorite and a link to the full profile. |
 | <img src="docs/screens/07-table.png" width="300"> | **Tables:** standings with playoff and play-in zones, last-five form, or East/West tabs with games behind and streaks for the NBA. |
 | <img src="docs/screens/08-team.png" width="300"> | **Team:** record, form, next game, season averages, roster and schedule. |
 | <img src="docs/screens/09-favorites.png" width="300"> | **Favorites:** star teams and players. Your teams' games lead the Today list and get their own tab with recent results. |
