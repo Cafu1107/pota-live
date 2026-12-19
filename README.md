@@ -1,18 +1,47 @@
+<p align="center"><img src="docs/banner.png" alt="Pota Live: live basketball on Meta Ray-Ban Display" width="100%"></p>
+
 # Pota Live
 
-Live EuroLeague, EuroCup and Turkish Basketball Super League (BSL) scores for **Meta Ray-Ban Display** glasses.
+Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, EuroCup and the Turkish Basketball Super League, on a 600×600 display you read while the game is on.
 
-Built with the official [UI Toolkit for Meta Ray-Ban Display](https://github.com/meta/meta-ray-ban-display-ui-toolkit-web) and the data layer of [Pota](https://github.com/Cafu1107/pota).
+**Live app:** https://cafu1107.github.io/pota-live/
 
-- Tabs: **Today** (live first, falls back to tomorrow), **Results** (last two days), **Tables** (EuroLeague, EuroCup, BSL)
-- Game screen: crests, big score, points per quarter, leaders, last play
-- Box score with a tab per team (on-court players marked), player stat card, play-by-play, team card
-- Game card: score, clock, points per quarter
-- **Follow** a game: the glasses speaker reads the score at every break and at the final buzzer
-- D-pad navigation, system Back, polling only while the app is on screen
-- ~250 KB first load (gzip), under Meta's 300 KB budget
+> Built and tested in the browser at the glasses' 600×600 resolution. It has not been tried on a real pair of glasses yet. If you own one, I'd love to hear how it runs.
 
-## Run
+## Add it to your glasses
+
+1. Open the **Meta AI** app on your phone, signed in with the account your glasses use.
+2. Scan this code with the phone camera:
+
+   <img src="docs/add-to-glasses-qr.png" alt="QR code that adds Pota Live to Meta Ray-Ban Display" width="180">
+
+   Or add a web app by URL: `https://cafu1107.github.io/pota-live/`
+3. Open **Pota Live** from the apps list on the glasses.
+
+No store, account or sign-in needed. The app keeps only the games you follow and a cache of team colors, on the device.
+
+## What it does
+
+| | |
+|---|---|
+| <img src="docs/screens/01-today.png" width="300"> | **Today:** every game, grouped by league, NBA first. Live games show the clock; finished ones dim the losing side. |
+| <img src="docs/screens/02-game.png" width="300"> | **Game:** broadcast-style scoreboard, points per quarter, the last play. **Follow** a live game and the glasses speaker reads the score at every break. |
+| <img src="docs/screens/03-stats.png" width="300"> | **Stats:** team comparison bars and game leaders with player photos. |
+| <img src="docs/screens/04-shots.png" width="300"> | **Shots:** shot charts on the right court (NBA or FIBA markings) with paint, mid-range and three-point splits. |
+| <img src="docs/screens/05-flow.png" width="300"> | **Flow:** score margin over the game, lead changes, ties and the latest plays. |
+| <img src="docs/screens/06-player.png" width="300"> | **Player:** this game's line, shooting, season averages and bio. |
+| <img src="docs/screens/07-table.png" width="300"> | **Tables:** standings with playoff and play-in zones, last-five form, or East/West tabs with games behind and streaks for the NBA. |
+| <img src="docs/screens/08-team.png" width="300"> | **Team:** record, form, next game, season averages, roster and schedule. |
+
+## Built for the glasses
+
+- **[UI Toolkit for Meta Ray-Ban Display](https://github.com/meta/meta-ray-ban-display-ui-toolkit-web)** components and tokens only, D-pad focus, system Back (no in-app back button, per Meta's guidelines).
+- **Additive display:** black is transparent, so everything sits on black. Team colors come from the feed or are read from the club crest, then lifted until they pass 3:1 contrast on the dark surface.
+- **Under budget:** about 256 KB gzip on first load (Meta's limit is 300 KB). Data is polled only while the app is on screen.
+- **Input quirks handled:** taps during page transitions and taps through the sub-navigation scrim no longer open whatever is underneath, unseen.
+- **Local conventions:** NBA games list the visitors first (BOS @ LAL); European games lead with the hosts.
+
+## Run it locally
 
 ```sh
 npm install
@@ -20,8 +49,12 @@ npm run build
 npm run preview   # http://localhost:4173
 ```
 
-Open it in Chrome with the Meta Ray-Ban Display Simulator extension, or at 600×600. Arrow keys = D-pad, Enter = pinch.
+Open it in Chrome at 600×600, or with Meta's Ray-Ban Display simulator. Arrow keys are the D-pad, Enter is a pinch, Escape is Back.
+
+## Data
+
+Scores come from public sports feeds (ESPN, EuroLeague, the Turkish Basketball Federation) through the proxy of [Pota](https://github.com/Cafu1107/pota), the basketball site this app shares its data layer with. Pota Live is an independent project, not affiliated with or endorsed by Meta, the NBA, Euroleague Basketball or the TBF. Team names and logos belong to their owners.
 
 ## License
 
-GPL-3.0 (shares code with Pota).
+[GPL-3.0](LICENSE), as it shares code with Pota.
