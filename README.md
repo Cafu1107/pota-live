@@ -25,7 +25,7 @@ No store, account or sign-in needed. The app keeps only the games you follow, yo
 | | |
 |---|---|
 | <img src="docs/screens/01-today.png" width="300"> | **Today:** every game, grouped by league, NBA first. Live games show the clock; finished ones dim the losing side. |
-| <img src="docs/screens/02-game.png" width="300"> | **Game:** broadcast-style scoreboard, points per quarter, the last play. **Follow** a live game and the glasses speaker reads the score at every break. |
+| <img src="docs/screens/02-game.png" width="300"> | **Game:** broadcast-style scoreboard, points per quarter, the last play. **Follow** a live game and the glasses speaker reads the score at every break. Close finishes (last two minutes, five points or fewer) get a spoken heads-up for followed games and favorite teams. |
 | <img src="docs/screens/03-stats.png" width="300"> | **Stats:** team comparison bars and game leaders with player photos. Pick a leader to open their page. |
 | <img src="docs/screens/04-shots.png" width="300"> | **Shots:** shot charts on the right court (NBA or FIBA markings) with paint, mid-range and three-point splits. Pick a crest to open the team. |
 | <img src="docs/screens/05-flow.png" width="300"> | **Flow:** score margin over the game, lead changes, ties and the latest plays. |

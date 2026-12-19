@@ -71,6 +71,11 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** The current favorites, for code outside React rendering. */
+export function readFavorites(): Favorites {
+  return current;
+}
+
 export function useFavorites(): Favorites {
   return useSyncExternalStore(subscribe, () => current);
 }

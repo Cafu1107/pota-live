@@ -17,7 +17,7 @@ import type {
   TeamDetail,
   TeamRef,
 } from './pota/data/types';
-import { addDays, todayKey } from './pota/lib/time';
+import { addDays, clockToSeconds, todayKey } from './pota/lib/time';
 
 export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, TeamDetail, TeamRef };
 
@@ -306,6 +306,33 @@ export function spokenUpdate(g: Game): string {
   const p = g.period ?? 0;
   const label = p > 4 ? 'overtime' : ['first', 'second', 'third', 'fourth'][p - 1] + ' quarter';
   return `End of ${label}. ${score}.`;
+}
+
+/** Clutch: the last two minutes of the fourth quarter or overtime, within five points. */
+export const CLUTCH_SECONDS = 120;
+export const CLUTCH_MARGIN = 5;
+
+export function isClutch(g: Game): boolean {
+  if (g.status !== 'live' || g.isBreak || g.isHalftime || (g.period ?? 0) < 4 || !g.clock?.trim()) return false;
+  const left = clockToSeconds(g.clock);
+  const margin = Math.abs((g.home.score ?? 0) - (g.away.score ?? 0));
+  return left > 0 && left <= CLUTCH_SECONDS && margin <= CLUTCH_MARGIN;
+}
+
+/** "Close game. Lakers 101, Nuggets 99, 1:45 left in the fourth." */
+export function spokenClutch(g: Game): string {
+  const score = sidesOf(g)
+    .map((s) => `${teamLabel(g[s])} ${g[s].score ?? 0}`)
+    .join(', ');
+  const p = g.period ?? 4;
+  const when = p > 4 ? 'overtime' : 'the fourth';
+  return `Close game. ${score}, ${g.clock?.trim()} left in ${when}.`;
+}
+
+/** "Close game · LAL 101–99 DEN · 1:45", for the on-screen toast. */
+export function clutchNote(g: Game): string {
+  const [x, y] = sidesOf(g);
+  return `Close game · ${teamCode(g[x])} ${g[x].score ?? 0}–${g[y].score ?? 0} ${teamCode(g[y])} · ${g.clock?.trim()}`;
 }
 
 /** A moment worth announcing: every break between periods and the final buzzer. */

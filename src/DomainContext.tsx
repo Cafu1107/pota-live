@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { gameKey, loadResults, loadSlate, milestone, spokenUpdate, type Game } from './domain';
+import { Toast } from '@wearables-ui-toolkit/mrbd';
+import { clutchNote, gameKey, isClutch, loadResults, loadSlate, milestone, spokenClutch, spokenUpdate, type Game } from './domain';
+import { hasFavoriteTeam, readFavorites } from './favorites';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -75,6 +77,8 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   followedRef.current = followed;
   /** Last announced milestone per followed game, so each one is spoken once. */
   const announced = useRef(new Map<string, string | null>());
+  /** "gameKey:period" pairs whose close finish was already announced. */
+  const clutched = useRef(new Set<string>());
 
   const announce = useCallback((next: Game[]) => {
     for (const g of next) {
@@ -84,6 +88,16 @@ export function DomainProvider({ children }: { children: ReactNode }) {
       const prev = announced.current.get(key);
       announced.current.set(key, m);
       if (seen && m && m !== prev && followedRef.current.has(key)) speak(spokenUpdate(g));
+      // A close finish is worth a heads-up for followed games and favorite clubs alike,
+      // once per period (overtime gets its own). Not on first sight: the user is looking.
+      const close = `${key}:${g.period ?? 0}`;
+      if (isClutch(g) && !clutched.current.has(close)) {
+        clutched.current.add(close);
+        if (seen && (followedRef.current.has(key) || hasFavoriteTeam(readFavorites(), g))) {
+          speak(spokenClutch(g));
+          Toast.show(clutchNote(g));
+        }
+      }
     }
   }, []);
 
