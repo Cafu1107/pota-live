@@ -9,11 +9,13 @@ import { GamePage } from './pages/GamePage';
 import { PlayerPage } from './pages/PlayerPage';
 import { TablePage } from './pages/TablePage';
 import { TeamPage } from './pages/TeamPage';
+import { installHoverFocus } from './hoverFocus';
 import { installInputGuard, markPageSettled } from './inputGuard';
 import './app.css';
 
 // Before React renders, so the guard sees taps ahead of every other handler.
 installInputGuard();
+installHoverFocus();
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
