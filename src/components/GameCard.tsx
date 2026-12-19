@@ -1,7 +1,7 @@
 import { Avatar, AvatarSize, Container, IconImage, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
 import bellFilled from '@wearables-ui-toolkit/icons/svg/bell__filled.svg';
 import { useNavigate } from 'react-router-dom';
-import { formatPointInTime, statusText, teamLabel, teamName, type Game } from '../domain';
+import { formatPointInTime, sidesOf, statusText, teamLabel, teamName, versusWord, type Game } from '../domain';
 import { useDomain } from '../DomainContext';
 
 type SideKey = 'home' | 'away';
@@ -23,7 +23,9 @@ export function GameCard({ game }: { game: Game }) {
   const dim = (s: SideKey) => game.status === 'final' && (s === 'home' ? h < a : a < h);
 
   const status = scheduled ? (game.timeTbd ? 'TBD' : formatPointInTime(game.start)) : statusText(game);
-  const label = `${teamLabel(game.home)} ${hasScore ? h : ''} against ${teamLabel(game.away)} ${hasScore ? a : ''}, ${status}`;
+  const [first, second] = sidesOf(game);
+  const said = (s: SideKey) => `${teamLabel(game[s])}${hasScore ? ` ${game[s].score ?? 0}` : ''}`;
+  const label = `${said(first)} ${versusWord(game)} ${said(second)}, ${status}`;
 
   const line = (s: SideKey) => (
     <div className="game-card-team">
@@ -57,8 +59,8 @@ export function GameCard({ game }: { game: Game }) {
     >
       <div className="game-card-body">
         <div className="game-card-teams">
-          {line('home')}
-          {line('away')}
+          {line(first)}
+          {line(second)}
         </div>
         <div className="game-card-status">
           {live ? (

@@ -5,7 +5,7 @@ import { useGameColors } from '../teamColor';
 import { HeadshotContent } from '../components/Headshot';
 import { useNavigate, useParams } from 'react-router-dom';
 import { StateView } from '../components/StateView';
-import { playedSorted, playerKey, shortName, statSummary, teamCode, type Game, type GameDetail } from '../domain';
+import { playedSorted, playerKey, shortName, sidesOf, statSummary, teamCode, type Game, type GameDetail } from '../domain';
 import { useGameDetail } from '../useRemote';
 
 /** Remembers the team tab across the player route, so Back returns to it. */
@@ -54,10 +54,11 @@ function BoxScore({
   const live = game.status === 'live';
   const icon = (s: Game['home']) => (s.team.logo ? { uri: s.team.logo, tinted: false } : shieldUserFilled);
   const base = `/game/${leagueId}/${encodeURIComponent(id)}`;
+  const sides = sidesOf(game);
 
   return (
     <SubNavigationPager
-      items={(['home', 'away'] as const).map((s) => ({ label: teamCode(game[s]), icon: icon(game[s]) }))}
+      items={sides.map((s) => ({ label: teamCode(game[s]), icon: icon(game[s]) }))}
       currentPageIndex={tab}
       onPageChange={(i) => {
         setTab(i);
@@ -65,7 +66,7 @@ function BoxScore({
       }}
       ariaLabel="Box score"
     >
-      {(['home', 'away'] as const).map((s) => (
+      {sides.map((s) => (
         <VerticalList key={s} insetForHeader ariaLabel={`${teamCode(game[s])} players`}>
           {playedSorted(detail.box?.[s].players ?? []).map((p) => (
             <ListItem
@@ -76,7 +77,7 @@ function BoxScore({
               avatarAlt={p.name}
               avatarStatusIndicator={live && p.onCourt ? StatusIndicatorType.ACTIVE : undefined}
               onClick={() => {
-                lastTab = { key, index: s === 'home' ? 0 : 1 };
+                lastTab = { key, index: sides.indexOf(s) };
                 navigate(`${base}/player/${s}/${encodeURIComponent(playerKey(p))}`);
               }}
             />

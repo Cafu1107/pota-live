@@ -32,7 +32,11 @@ export function TeamPage() {
   const standings = useStandings(leagueId);
   const remote = useTeam(leagueId, teamId);
   const clubs = useTeams(leagueId);
-  const row = standings.data?.flatMap((g) => g.rows).find((r) => r.team.id === teamId);
+  const groups = standings.data ?? [];
+  const group = groups.find((g) => g.rows.some((r) => r.team.id === teamId));
+  const row = group?.rows.find((r) => r.team.id === teamId);
+  // "2nd in EuroLeague", or "1st in East" where the league splits into conferences.
+  const rankScope = groups.length > 1 && group?.name ? group.name.split(/\s+/)[0].replace(/ern$/i, '') : undefined;
   const team: TeamRef | undefined = remote.data?.team ?? row?.team;
   const listed = clubs.data?.find((t) => t.id === teamId || (team && t.name === team.name));
   const color = useTeamColor(team, listed);
@@ -63,7 +67,7 @@ export function TeamPage() {
       homeIndex={0}
       ariaLabel={clubName(team)}
     >
-      <OverviewTab leagueId={leagueId} team={team} detail={remote.data} row={row} color={color} />
+      <OverviewTab leagueId={leagueId} team={team} detail={remote.data} row={row} rankScope={rankScope} color={color} />
       <GamesTab team={team} detail={remote.data} loading={remote.state === 'loading'} />
       <RosterTab team={team} detail={remote.data} color={color} loading={remote.state === 'loading'} />
     </SubNavigationPager>
@@ -111,12 +115,14 @@ function OverviewTab({
   team,
   detail,
   row,
+  rankScope,
   color,
 }: {
   leagueId: string;
   team: TeamRef;
   detail?: TeamDetail;
   row?: StandingRow;
+  rankScope?: string;
   color: string;
 }) {
   const w = row?.w ?? detail?.record?.w;
@@ -149,7 +155,7 @@ function OverviewTab({
             {clubName(team)}
           </TextView>
           <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
-            {rank ? `${ordinal(rank)} in ${leagueName(leagueId)}` : leagueName(leagueId)}
+            {rank ? `${ordinal(rank)} in ${rankScope ?? leagueName(leagueId)}` : leagueName(leagueId)}
           </TextView>
         </div>
       </div>

@@ -15,6 +15,11 @@ export class HttpError extends Error {
   }
 }
 
+// Pota Live change: hosts that refuse the proxy but allow browsers. ESPN's
+// athlete API (site.web.api.espn.com) answers the Cloudflare Worker with 403
+// and sends Access-Control-Allow-Origin: * to browsers, so it is called directly.
+const DIRECT: Partial<Record<Upstream, string>> = { 'espn-web': 'https://site.web.api.espn.com' };
+
 export function proxyUrl(upstream: Upstream, path: string, params?: Record<string, string | number | undefined | null>) {
   const qs = new URLSearchParams();
   if (params) {
@@ -23,7 +28,8 @@ export function proxyUrl(upstream: Upstream, path: string, params?: Record<strin
     }
   }
   const q = qs.toString();
-  return `${PROXY_BASE}/${upstream}${path.startsWith('/') ? path : '/' + path}${q ? (path.includes('?') ? '&' : '?') + q : ''}`;
+  const base = DIRECT[upstream] ?? `${PROXY_BASE}/${upstream}`;
+  return `${base}${path.startsWith('/') ? path : '/' + path}${q ? (path.includes('?') ? '&' : '?') + q : ''}`;
 }
 
 export async function getJson<T = any>(

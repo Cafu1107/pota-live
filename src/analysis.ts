@@ -148,28 +148,48 @@ export function compareBars(detail: GameDetail): CompareBar[] {
 
 // ---------- shots ----------
 
-/** FIBA half court in meters; the basket sits near y = 0 (the baseline). */
-export const COURT = {
-  width: 15,
-  half: 14,
-  basketY: 1.575,
-  backboardY: 1.2,
-  rim: 0.225,
-  threeR: 6.75,
-  cornerX: 6.6,
-  keyW: 4.9,
-  keyL: 5.8,
-  ftR: 1.8,
-  raR: 1.25,
-} as const;
+/** Half-court geometry in meters; the basket sits near y = 0 (the baseline). */
+export interface Court {
+  width: number;
+  half: number;
+  basketY: number;
+  backboardY: number;
+  rim: number;
+  threeR: number;
+  cornerX: number;
+  keyW: number;
+  keyL: number;
+  ftR: number;
+  raR: number;
+  /** y where the corner three line meets the arc. */
+  cornerMeetY: number;
+}
 
-export const cornerMeetY = COURT.basketY + Math.sqrt(COURT.threeR ** 2 - COURT.cornerX ** 2);
+function court(c: Omit<Court, 'cornerMeetY'>): Court {
+  return { ...c, cornerMeetY: c.basketY + Math.sqrt(c.threeR ** 2 - c.cornerX ** 2) };
+}
+
+/** FIBA: 28 × 15 m, 6.75 m arc, 4.9 m key. */
+export const FIBA_COURT = court({
+  width: 15, half: 14, basketY: 1.575, backboardY: 1.2, rim: 0.225,
+  threeR: 6.75, cornerX: 6.6, keyW: 4.9, keyL: 5.8, ftR: 1.8, raR: 1.25,
+});
+
+/** NBA: 94 × 50 ft, 23 ft 9 in arc (22 ft in the corners), 16 ft key. */
+export const NBA_COURT = court({
+  width: 15.24, half: 14.33, basketY: 1.6, backboardY: 1.22, rim: 0.229,
+  threeR: 7.24, cornerX: 6.71, keyW: 4.88, keyL: 5.79, ftR: 1.83, raR: 1.22,
+});
+
+export function courtFor(kind: 'nba' | 'fiba' | string | undefined): Court {
+  return kind === 'nba' ? NBA_COURT : FIBA_COURT;
+}
 
 export type Zone = 'paint' | 'mid' | 'three';
 
-export function zoneOf(s: Shot): Zone {
+export function zoneOf(s: Shot, c: Court = FIBA_COURT): Zone {
   if (s.value === 3) return 'three';
-  if (Math.abs(s.x) <= COURT.keyW / 2 && s.y <= COURT.keyL) return 'paint';
+  if (Math.abs(s.x) <= c.keyW / 2 && s.y <= c.keyL) return 'paint';
   return 'mid';
 }
 
@@ -178,7 +198,7 @@ export interface MadeAtt {
   att: number;
 }
 
-export function zoneStats(shots: Shot[]): Record<Zone | 'all', MadeAtt> {
+export function zoneStats(shots: Shot[], c: Court = FIBA_COURT): Record<Zone | 'all', MadeAtt> {
   const out: Record<Zone | 'all', MadeAtt> = {
     paint: { made: 0, att: 0 },
     mid: { made: 0, att: 0 },
@@ -186,7 +206,7 @@ export function zoneStats(shots: Shot[]): Record<Zone | 'all', MadeAtt> {
     all: { made: 0, att: 0 },
   };
   for (const s of shots) {
-    for (const k of [zoneOf(s), 'all'] as const) {
+    for (const k of [zoneOf(s, c), 'all'] as const) {
       out[k].att++;
       if (s.made) out[k].made++;
     }

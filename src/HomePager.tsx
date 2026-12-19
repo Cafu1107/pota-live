@@ -5,7 +5,7 @@ import standingsFilled from '@wearables-ui-toolkit/icons/svg/standings__filled.s
 import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { StateView } from './components/StateView';
-import { gameKey, leagueDefs, leagueName, type Game } from './domain';
+import { gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
 import { useDomain } from './DomainContext';
 import { localDayOf, todayKey } from './pota/lib/time';
 
@@ -49,14 +49,24 @@ function TodayPage() {
   );
 }
 
-/** Games grouped by league, leagues in the order their first game appears. */
+/**
+ * Games grouped by league, leagues in LEAGUE_IDS order (NBA first). With
+ * perDay, one group per league and day, newest day first.
+ */
 function byLeague(games: Game[], perDay = false): Array<[string, Game[]]> {
   const groups = new Map<string, Game[]>();
   for (const g of games) {
     const k = perDay ? `${g.leagueId}|${localDayOf(g.start)}` : g.leagueId;
     groups.set(k, [...(groups.get(k) ?? []), g]);
   }
-  return [...groups.entries()];
+  const rank = (leagueId: string) => (LEAGUE_IDS as readonly string[]).indexOf(leagueId);
+  return [...groups.entries()].sort(([ka, a], [kb, b]) => {
+    if (perDay) {
+      const day = localDayOf(b[0].start).localeCompare(localDayOf(a[0].start));
+      if (day) return day;
+    }
+    return rank(a[0].leagueId) - rank(b[0].leagueId) || ka.localeCompare(kb);
+  });
 }
 
 function LeagueHeading({ leagueId, games, day = false }: { leagueId: string; games: Game[]; day?: boolean }) {
@@ -94,7 +104,7 @@ function ResultsPage() {
   );
 }
 
-const REGION: Record<string, string> = { eu: 'Europe', tr: 'Turkey' };
+const REGION: Record<string, string> = { us: 'United States', eu: 'Europe', tr: 'Turkey' };
 
 function TablesPage() {
   const navigate = useNavigate();

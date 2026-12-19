@@ -190,7 +190,7 @@ const KNOWN: Array<[RegExp, string, string]> = [
 
 function knownColors(team: TeamRef): Pair {
   const hit = KNOWN.find(([re]) => re.test(team.name));
-  return hit ? { color: liftForDark(hit[1]), color2: liftForDark(hit[2]) } : null;
+  return hit ? { color: hit[1], color2: hit[2] } : null;
 }
 
 /** The team with colors filled in from its crest when the feed has none. */
@@ -206,11 +206,12 @@ export function useColoredTeam(team: TeamRef): TeamRef {
       live = false;
     };
   }, [needs, team.logo]);
-  const fill = known ?? (needs ? pair : null);
-  return useMemo(
-    () => (fill ? { ...team, color: fill.color, color2: fill.color2 } : team),
-    [fill?.color, fill?.color2, team],
-  );
+  // Feed colors are lifted too: ESPN and TBF send print colors (Heat
+  // #98002e, Trabzonspor #640202) that vanish on the glasses' dark display.
+  const fill: Pair = known ?? (needs ? pair : team.color ? { color: team.color, color2: team.color2 } : null);
+  const color = fill ? liftForDark(fill.color) : undefined;
+  const color2 = fill?.color2 ? liftForDark(fill.color2) : undefined;
+  return useMemo(() => (color ? { ...team, color, color2 } : team), [color, color2, team]);
 }
 
 /** Both teams' validated colors for a game, crest colors included. */

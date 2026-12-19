@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { loadGameDetail, loadStandings, loadTeam, loadTeams, type GameDetail, type StandingGroup, type TeamDetail, type TeamRef } from './domain';
+import {
+  loadGameDetail,
+  loadPlayer,
+  loadStandings,
+  loadTeam,
+  loadTeams,
+  type GameDetail,
+  type PlayerDetail,
+  type StandingGroup,
+  type TeamDetail,
+  type TeamRef,
+} from './domain';
 
 export type Remote<T> = { state: 'loading'; data?: T } | { state: 'ready'; data: T } | { state: 'error'; data?: T };
 
@@ -65,6 +76,18 @@ export function useStandings(leagueId: string): Remote<StandingGroup[]> {
 /** Club page: roster, season games and averages. */
 export function useTeam(leagueId: string, teamId: string): Remote<TeamDetail> {
   return useRemote(`team:${leagueId}:${teamId}`, () => loadTeam(leagueId, teamId), () => 0);
+}
+
+/**
+ * A player's season (bio, averages). Without a source id (some TBF box
+ * scores) there is nothing to ask for and it resolves to null.
+ */
+export function usePlayer(leagueId: string, playerId: string | undefined): Remote<PlayerDetail | null> {
+  return useRemote(
+    `player:${leagueId}:${playerId ?? ''}`,
+    () => (playerId ? loadPlayer(leagueId, playerId) : Promise.resolve(null)),
+    () => 0,
+  );
 }
 
 /** League clubs, used for their identity colors. */

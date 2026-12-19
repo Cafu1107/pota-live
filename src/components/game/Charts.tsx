@@ -1,7 +1,7 @@
 // SVG graphics for the game screens. Sizes come from viewBox units, so the
 // charts scale with the panel; colors are the teams' validated identity colors.
 import { TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
-import { COURT, cornerMeetY, type CompareBar, type Flow, type Shot, type Side } from '../../analysis';
+import { FIBA_COURT, type CompareBar, type Court, type Flow, type Shot, type Side } from '../../analysis';
 
 // ---------- score margin ----------
 
@@ -67,7 +67,18 @@ export function FlowAxis({ flow }: { flow: Flow }) {
 
 // ---------- team comparison ----------
 
-export function CompareRow({ bar, colors }: { bar: CompareBar; colors: Record<Side, string> }) {
+export function CompareRow({
+  bar,
+  colors,
+  order = ['home', 'away'],
+}: {
+  bar: CompareBar;
+  colors: Record<Side, string>;
+  /** Display order of the sides (US leagues show the visitors first). */
+  order?: [Side, Side];
+}) {
+  const [first, second] = order;
+  const share = (s: Side) => (s === 'home' ? bar.share : 1 - bar.share);
   const value = (side: Side) => (
     <TextView
       as="span"
@@ -78,17 +89,21 @@ export function CompareRow({ bar, colors }: { bar: CompareBar; colors: Record<Si
     </TextView>
   );
   return (
-    <div className="compare-row" role="group" aria-label={`${bar.label}: ${bar.home} to ${bar.away}`}>
+    <div className="compare-row" role="group" aria-label={`${bar.label}: ${bar[first]} to ${bar[second]}`}>
       <div className="compare-values">
-        {value('home')}
+        {value(first)}
         <TextView as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
           {bar.label}
         </TextView>
-        {value('away')}
+        {value(second)}
       </div>
       <div className="compare-track" aria-hidden="true">
-        <span style={{ flexGrow: bar.share, background: colors.home, opacity: bar.better === 'away' ? 0.45 : 1 }} />
-        <span style={{ flexGrow: 1 - bar.share, background: colors.away, opacity: bar.better === 'home' ? 0.45 : 1 }} />
+        {order.map((s) => (
+          <span
+            key={s}
+            style={{ flexGrow: share(s), background: colors[s], opacity: bar.better && bar.better !== s ? 0.45 : 1 }}
+          />
+        ))}
       </div>
     </div>
   );
@@ -98,9 +113,19 @@ export function CompareRow({ bar, colors }: { bar: CompareBar; colors: Record<Si
 
 const PAD = 0.3;
 
-export function ShotCourt({ shots, color, label }: { shots: Shot[]; color: string; label: string }) {
-  const hw = COURT.width / 2;
-  const g = COURT;
+export function ShotCourt({
+  shots,
+  color,
+  label,
+  court = FIBA_COURT,
+}: {
+  shots: Shot[];
+  color: string;
+  label: string;
+  court?: Court;
+}) {
+  const g = court;
+  const hw = g.width / 2;
   // Misses first, so makes sit on top.
   const ordered = [...shots].sort((a, b) => Number(a.made) - Number(b.made));
   return (
@@ -114,7 +139,7 @@ export function ShotCourt({ shots, color, label }: { shots: Shot[]; color: strin
         <rect x={-hw} y={0} width={g.width} height={g.half} />
         <rect x={-g.keyW / 2} y={0} width={g.keyW} height={g.keyL} className="court-paint" />
         <path d={`M ${-g.ftR} ${g.keyL} A ${g.ftR} ${g.ftR} 0 0 0 ${g.ftR} ${g.keyL}`} />
-        <path d={`M ${-g.cornerX} 0 L ${-g.cornerX} ${cornerMeetY} A ${g.threeR} ${g.threeR} 0 0 0 ${g.cornerX} ${cornerMeetY} L ${g.cornerX} 0`} />
+        <path d={`M ${-g.cornerX} 0 L ${-g.cornerX} ${g.cornerMeetY} A ${g.threeR} ${g.threeR} 0 0 0 ${g.cornerX} ${g.cornerMeetY} L ${g.cornerX} 0`} />
         <path d={`M ${-g.raR} ${g.basketY} A ${g.raR} ${g.raR} 0 0 0 ${g.raR} ${g.basketY}`} />
         <line x1={-0.9} x2={0.9} y1={g.backboardY} y2={g.backboardY} />
         <circle cx={0} cy={g.basketY} r={g.rim} />

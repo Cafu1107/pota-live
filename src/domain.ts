@@ -1,17 +1,54 @@
 // Pota Live domain: which leagues we follow, how games are loaded, and how
 // they are described in the few words a glasses display can hold.
 import { getLeague } from './pota/data/leagues';
+import { espnProvider } from './pota/data/providers/espn';
 import { euroleagueProvider } from './pota/data/providers/euroleague';
 import { tbfProvider } from './pota/data/providers/tbf';
-import type { Game, GameDetail, LeagueDef, Play, PlayerLine, Provider, StandingGroup, TeamDetail, TeamRef } from './pota/data/types';
+import type {
+  Game,
+  GameDetail,
+  LeagueDef,
+  Play,
+  PlayerDetail,
+  PlayerLine,
+  Provider,
+  Side,
+  StandingGroup,
+  TeamDetail,
+  TeamRef,
+} from './pota/data/types';
 import { addDays, todayKey } from './pota/lib/time';
 
-export type { Game, GameDetail, Play, PlayerLine, StandingGroup, TeamDetail, TeamRef };
+export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, TeamDetail, TeamRef };
 
-/** EuroLeague, EuroCup and the Turkish Super League (BSL), in reading order. */
-export const LEAGUE_IDS = ['euroleague', 'eurocup', 'bsl'] as const;
+/**
+ * Leagues in reading order. The glasses sell worldwide, so the league most
+ * wearers know comes first: NBA, then Europe's top two competitions, then the
+ * Turkish Super League (BSL).
+ */
+export const LEAGUE_IDS = ['nba', 'euroleague', 'eurocup', 'bsl'] as const;
 
-const PROVIDERS: Record<string, Provider> = { euroleague: euroleagueProvider, tbf: tbfProvider };
+const PROVIDERS: Record<string, Provider> = { espn: espnProvider, euroleague: euroleagueProvider, tbf: tbfProvider };
+
+const isUS = (leagueId: string) => getLeague(leagueId)?.region === 'us';
+
+/**
+ * The two sides in display order. American broadcasts list the visitors
+ * first ("BOS @ LAL"); European ones lead with the hosts ("FEN – RMB").
+ */
+export function sidesOf(g: Pick<Game, 'leagueId'>): [Side, Side] {
+  return isUS(g.leagueId) ? ['away', 'home'] : ['home', 'away'];
+}
+
+/** The word between the two teams when read aloud. */
+export function versusWord(g: Pick<Game, 'leagueId'>): string {
+  return isUS(g.leagueId) ? 'at' : 'against';
+}
+
+/** Court markings of a league: 'nba' or 'fiba'. */
+export function courtKind(leagueId: string): string {
+  return getLeague(leagueId)?.court ?? 'fiba';
+}
 
 export function leagueDefs(): LeagueDef[] {
   return LEAGUE_IDS.map((id) => getLeague(id)).filter((l): l is LeagueDef => !!l);
@@ -83,6 +120,12 @@ export function loadTeam(leagueId: string, teamId: string): Promise<TeamDetail> 
   return provider.team(league, teamId);
 }
 
+/** A player's bio and season averages. */
+export function loadPlayer(leagueId: string, playerId: string): Promise<PlayerDetail> {
+  const { league, provider } = providerOf(leagueId);
+  return provider.player(league, playerId);
+}
+
 /** Every club of a league with whatever identity colors the source has. */
 export function loadTeams(leagueId: string): Promise<TeamRef[]> {
   const { league, provider } = providerOf(leagueId);
@@ -151,6 +194,33 @@ export function clubCode(team: TeamRef): string {
   return teamCode({ team, score: null, periods: [] });
 }
 
+// TBF writes nationalities in Turkish and EuroLeague spells some out in full;
+// the display wants one short English name.
+const COUNTRIES: Record<string, string> = {
+  ABD: 'USA', 'AMERİKA BİRLEŞİK DEVLETLERİ': 'USA', 'UNITED STATES OF AMERICA': 'USA', 'UNITED STATES': 'USA',
+  TÜRKİYE: 'Türkiye', TURKEY: 'Türkiye', SIRBİSTAN: 'Serbia', HIRVATİSTAN: 'Croatia', YUNANİSTAN: 'Greece',
+  İSPANYA: 'Spain', FRANSA: 'France', ALMANYA: 'Germany', İTALYA: 'Italy', LİTVANYA: 'Lithuania',
+  SLOVENYA: 'Slovenia', KARADAĞ: 'Montenegro', 'BOSNA HERSEK': 'Bosnia', 'BOSNIA AND HERZEGOVINA': 'Bosnia',
+  KANADA: 'Canada', NİJERYA: 'Nigeria', GÜRCİSTAN: 'Georgia', LETONYA: 'Latvia', AVUSTRALYA: 'Australia',
+  UKRAYNA: 'Ukraine', RUSYA: 'Russia', KAMERUN: 'Cameroon', 'DOMİNİK CUMHURİYETİ': 'Dominican Rep.',
+  'DOMINICAN REPUBLIC': 'Dominican Rep.', 'KUZEY MAKEDONYA': 'North Macedonia', MAKEDONYA: 'North Macedonia',
+  İSRAİL: 'Israel', FİNLANDİYA: 'Finland', POLONYA: 'Poland', ÇEKYA: 'Czechia', 'ÇEK CUMHURİYETİ': 'Czechia',
+  BELÇİKA: 'Belgium', HOLLANDA: 'Netherlands', İSVEÇ: 'Sweden', BREZİLYA: 'Brazil', ARJANTİN: 'Argentina',
+  'PORTO RİKO': 'Puerto Rico', JAMAİKA: 'Jamaica', BAHAMALAR: 'Bahamas', GİNE: 'Guinea', KONGO: 'Congo',
+  'BÜYÜK BRİTANYA': 'Great Britain', İNGİLTERE: 'England', MACARİSTAN: 'Hungary', ROMANYA: 'Romania',
+  BULGARİSTAN: 'Bulgaria', AVUSTURYA: 'Austria', İSVİÇRE: 'Switzerland', DANİMARKA: 'Denmark', NORVEÇ: 'Norway',
+  ESTONYA: 'Estonia', BEYAZRUSYA: 'Belarus', ARNAVUTLUK: 'Albania', KOSOVA: 'Kosovo', 'YENİ ZELANDA': 'New Zealand',
+  MISIR: 'Egypt', TUNUS: 'Tunisia', FAS: 'Morocco', 'FİLDİŞİ SAHİLİ': 'Ivory Coast', 'GÜNEY SUDAN': 'South Sudan',
+};
+
+/** A nationality as a short English name: "ABD" -> "USA". */
+export function countryName(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const t = raw.trim();
+  // Turkish names need Turkish casing (i -> İ); English ones must not get it.
+  return COUNTRIES[t.toLocaleUpperCase('tr')] ?? COUNTRIES[t.toUpperCase()] ?? t;
+}
+
 /** "1st", "2nd", "23rd". */
 export function ordinal(n: number): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
@@ -163,15 +233,24 @@ export function teamLabel(side: Game['home']): string {
 
 const hasScore = (g: Game) => g.status === 'live' || g.status === 'final';
 
-/** "FEN 78–74 RMB" or "FEN – RMB". Home team first, as European scoreboards do. */
+/** "FEN 78–74 RMB", "BOS 110–104 LAL"; sides in the league's display order. */
 export function matchup(g: Game): string {
-  const h = teamCode(g.home);
-  const a = teamCode(g.away);
-  return hasScore(g) ? `${h} ${g.home.score ?? 0}–${g.away.score ?? 0} ${a}` : `${h} – ${a}`;
+  const [x, y] = sidesOf(g);
+  const a = teamCode(g[x]);
+  const b = teamCode(g[y]);
+  if (hasScore(g)) return `${a} ${g[x].score ?? 0}–${g[y].score ?? 0} ${b}`;
+  return isUS(g.leagueId) ? `${a} @ ${b}` : `${a} – ${b}`;
 }
 
 export function scoreLine(g: Game): string {
-  return `${g.home.score ?? 0} – ${g.away.score ?? 0}`;
+  const [x, y] = sidesOf(g);
+  return `${g[x].score ?? 0}–${g[y].score ?? 0}`;
+}
+
+/** A play's running score in display order, or ''. */
+export function playScore(g: Pick<Game, 'leagueId'>, p: Play): string {
+  if (p.homeScore === undefined || p.awayScore === undefined) return '';
+  return sidesOf(g)[0] === 'home' ? `${p.homeScore}–${p.awayScore}` : `${p.awayScore}–${p.homeScore}`;
 }
 
 function periodName(g: Game, periods = 4): string {
@@ -219,7 +298,9 @@ export function formatPointInTime(iso: string): string {
 
 /** What the glasses speaker says when a followed game reaches a break or ends. */
 export function spokenUpdate(g: Game): string {
-  const score = `${teamLabel(g.home)} ${g.home.score ?? 0}, ${teamLabel(g.away)} ${g.away.score ?? 0}`;
+  const score = sidesOf(g)
+    .map((s) => `${teamLabel(g[s])} ${g[s].score ?? 0}`)
+    .join(', ');
   if (g.status === 'final') return `Final. ${score}.`;
   if (g.isHalftime) return `Halftime. ${score}.`;
   const p = g.period ?? 0;

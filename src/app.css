@@ -250,7 +250,7 @@ body,
   gap: var(--uit-spacing-small);
 }
 
-.matchup-away {
+.matchup-end {
   flex-direction: row-reverse;
 }
 
@@ -552,6 +552,7 @@ body,
 .table-num {
   text-align: end;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .table-row {
@@ -713,4 +714,32 @@ body,
 
 .club-facts {
   align-items: start;
+}
+
+.streak-win {
+  color: var(--uit-color-persistent-positive);
+}
+
+.streak-loss {
+  color: var(--uit-color-persistent-negative);
+}
+
+/* American tables: W–L needs room for "16–10"; GB and streak are short. */
+.table-head.table-us,
+.table-row-body.table-us {
+  grid-template-columns: var(--uit-spacing-2xs) 6% auto minmax(0, 1fr) 16% 10% 11%;
+}
+
+.season {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-small);
+  margin-block-start: var(--uit-spacing-large);
+}
+
+.season-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--uit-spacing-small);
 }
