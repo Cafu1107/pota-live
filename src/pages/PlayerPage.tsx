@@ -1,9 +1,9 @@
 import { AvatarSize, Page, Panel, ScrollView, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
 import { useParams } from 'react-router-dom';
-import { gameColors } from '../analysis';
+import { useGameColors } from '../teamColor';
 import { Headshot } from '../components/Headshot';
 import { StateView } from '../components/StateView';
-import { playerKey, teamName } from '../domain';
+import { playerKey, teamName, type GameDetail, type PlayerLine } from '../domain';
 import { useGameDetail } from '../useRemote';
 
 const pctOf = (m: number, a: number) => (a > 0 ? Math.round((m / a) * 100) : null);
@@ -26,8 +26,12 @@ export function PlayerPage() {
     );
   }
 
+  return <PlayerCard detail={detail} player={player} side={s} />;
+}
+
+function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: PlayerLine; side: 'home' | 'away' }) {
   const game = detail.game;
-  const color = gameColors(game)[s];
+  const color = useGameColors(game)[s];
   const sign = (n: number | undefined) => (n === undefined ? '–' : n > 0 ? `+${n}` : String(n));
   const big: Array<[string, string]> = [
     ['PTS', String(player.pts)],

@@ -1,11 +1,11 @@
 import { ListItem, Page, StatusIndicatorType, SubNavigationPager, VerticalList } from '@wearables-ui-toolkit/mrbd';
 import shieldUserFilled from '@wearables-ui-toolkit/icons/svg/shielduser__filled.svg';
 import { useState } from 'react';
-import { gameColors } from '../analysis';
+import { useGameColors } from '../teamColor';
 import { HeadshotContent } from '../components/Headshot';
 import { useNavigate, useParams } from 'react-router-dom';
 import { StateView } from '../components/StateView';
-import { playedSorted, playerKey, shortName, statSummary, teamCode, type Game } from '../domain';
+import { playedSorted, playerKey, shortName, statSummary, teamCode, type Game, type GameDetail } from '../domain';
 import { useGameDetail } from '../useRemote';
 
 /** Remembers the team tab across the player route, so Back returns to it. */
@@ -31,8 +31,26 @@ export function BoxScorePage() {
     );
   }
 
+  return <BoxScore detail={detail} leagueId={leagueId} id={id} tab={tab} setTab={setTab} />;
+}
+
+function BoxScore({
+  detail,
+  leagueId,
+  id,
+  tab,
+  setTab,
+}: {
+  detail: GameDetail;
+  leagueId: string;
+  id: string;
+  tab: number;
+  setTab: (i: number) => void;
+}) {
+  const navigate = useNavigate();
+  const key = `${leagueId}:${id}`;
   const game = detail.game;
-  const colors = gameColors(game);
+  const colors = useGameColors(game);
   const live = game.status === 'live';
   const icon = (s: Game['home']) => (s.team.logo ? { uri: s.team.logo, tinted: false } : shieldUserFilled);
   const base = `/game/${leagueId}/${encodeURIComponent(id)}`;
@@ -49,7 +67,7 @@ export function BoxScorePage() {
     >
       {(['home', 'away'] as const).map((s) => (
         <VerticalList key={s} insetForHeader ariaLabel={`${teamCode(game[s])} players`}>
-          {playedSorted(detail.box![s].players).map((p) => (
+          {playedSorted(detail.box?.[s].players ?? []).map((p) => (
             <ListItem
               key={playerKey(p)}
               title={shortName(p.name)}

@@ -3,10 +3,10 @@
 import { getLeague } from './pota/data/leagues';
 import { euroleagueProvider } from './pota/data/providers/euroleague';
 import { tbfProvider } from './pota/data/providers/tbf';
-import type { Game, GameDetail, LeagueDef, Play, PlayerLine, Provider, StandingGroup } from './pota/data/types';
+import type { Game, GameDetail, LeagueDef, Play, PlayerLine, Provider, StandingGroup, TeamDetail, TeamRef } from './pota/data/types';
 import { addDays, todayKey } from './pota/lib/time';
 
-export type { Game, GameDetail, Play, PlayerLine, StandingGroup };
+export type { Game, GameDetail, Play, PlayerLine, StandingGroup, TeamDetail, TeamRef };
 
 /** EuroLeague, EuroCup and the Turkish Super League (BSL), in reading order. */
 export const LEAGUE_IDS = ['euroleague', 'eurocup', 'bsl'] as const;
@@ -78,6 +78,17 @@ export function loadGameDetail(leagueId: string, id: string): Promise<GameDetail
   return provider.game(league, id);
 }
 
+export function loadTeam(leagueId: string, teamId: string): Promise<TeamDetail> {
+  const { league, provider } = providerOf(leagueId);
+  return provider.team(league, teamId);
+}
+
+/** Every club of a league with whatever identity colors the source has. */
+export function loadTeams(leagueId: string): Promise<TeamRef[]> {
+  const { league, provider } = providerOf(leagueId);
+  return provider.teams(league);
+}
+
 export function loadStandings(leagueId: string): Promise<StandingGroup[]> {
   const { league, provider } = providerOf(leagueId);
   return provider.standings(league);
@@ -108,13 +119,14 @@ const TR_TEAMS: Array<[RegExp, string, string]> = [
   [/MERKEZEFENDİ|MERKEZEFENDI/, 'MRK', 'Merkezefendi'], [/TRABZON/, 'TRA', 'Trabzonspor'], [/MERSİN|MERSIN/, 'MER', 'Mersin'],
   [/ESENLER/, 'ESE', 'Esenler'], [/BÜYÜKÇEKMECE|BUYUKCEKMECE/, 'BÜY', 'Büyükçekmece'], [/GAZİANTEP|GAZIANTEP/, 'GAZ', 'Gaziantep'],
   [/SAMSUN/, 'SAM', 'Samsunspor'], [/UŞAK|USAK/, 'UŞA', 'Uşak'], [/KONYA/, 'KON', 'Konya'], [/ANKARA/, 'ANK', 'Ankara'],
-  [/İZMİR|IZMIR/, 'İZM', 'İzmir'],
+  [/İZMİR|IZMIR/, 'İZM', 'İzmir'], [/ÇAYIROVA|CAYIROVA/, 'ÇAY', 'Çayırova'],
 ];
 
-const trTeam = (side: Game['home']) => {
-  const upper = side.team.name.toLocaleUpperCase('tr');
+const trTeamOf = (team: TeamRef) => {
+  const upper = team.name.toLocaleUpperCase('tr');
   return TR_TEAMS.find(([re]) => re.test(upper));
 };
+const trTeam = (side: Game['home']) => trTeamOf(side.team);
 
 export function teamCode(side: Game['home']): string {
   const t = side.team;
@@ -127,7 +139,22 @@ export function teamCode(side: Game['home']): string {
 
 /** The club's own name without the sponsor: "Denizli", "Fenerbahçe Beko". */
 export function teamName(side: Game['home']): string {
-  return trTeam(side)?.[2] ?? side.team.short ?? side.team.name;
+  return clubName(side.team);
+}
+
+export function clubName(team: TeamRef): string {
+  return trTeamOf(team)?.[2] ?? team.short ?? team.name;
+}
+
+/** Three-letter code for a club outside a game context. */
+export function clubCode(team: TeamRef): string {
+  return teamCode({ team, score: null, periods: [] });
+}
+
+/** "1st", "2nd", "23rd". */
+export function ordinal(n: number): string {
+  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${s}`;
 }
 
 export function teamLabel(side: Game['home']): string {
@@ -182,8 +209,12 @@ export function periodLine(g: Game): string {
 export function formatPointInTime(iso: string): string {
   const d = new Date(iso);
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const sameDay = d.toDateString() === new Date().toDateString();
-  return sameDay ? time : `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`;
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) return time;
+  // Within the coming week a weekday is enough; further out it needs a date.
+  const days = (d.getTime() - now.getTime()) / 86_400_000;
+  if (days > -6 && days < 6) return `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`;
+  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
 }
 
 /** What the glasses speaker says when a followed game reaches a break or ends. */

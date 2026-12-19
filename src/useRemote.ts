@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadGameDetail, loadStandings, type GameDetail, type StandingGroup } from './domain';
+import { loadGameDetail, loadStandings, loadTeam, loadTeams, type GameDetail, type StandingGroup, type TeamDetail, type TeamRef } from './domain';
 
 export type Remote<T> = { state: 'loading'; data?: T } | { state: 'ready'; data: T } | { state: 'error'; data?: T };
 
@@ -60,4 +60,14 @@ export function useGameDetail(leagueId: string, id: string): Remote<GameDetail> 
 
 export function useStandings(leagueId: string): Remote<StandingGroup[]> {
   return useRemote(`table:${leagueId}`, () => loadStandings(leagueId), () => 0);
+}
+
+/** Club page: roster, season games and averages. */
+export function useTeam(leagueId: string, teamId: string): Remote<TeamDetail> {
+  return useRemote(`team:${leagueId}:${teamId}`, () => loadTeam(leagueId, teamId), () => 0);
+}
+
+/** League clubs, used for their identity colors. */
+export function useTeams(leagueId: string): Remote<TeamRef[]> {
+  return useRemote(`teams:${leagueId}`, () => loadTeams(leagueId), () => 0);
 }

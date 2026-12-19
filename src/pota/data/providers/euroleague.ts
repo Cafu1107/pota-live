@@ -543,7 +543,8 @@ async function team(league: LeagueDef, id: string): Promise<TeamDetail> {
   const [club, people, sched, table, tstats] = await Promise.all([
     getJson('el', `/v2/clubs/${id}`),
     v2<any[]>(league, season, `/clubs/${id}/people`),
-    v2(league, season, '/games', { teamCode: id }),
+    // `limit` also sidesteps an upstream cache entry that serves XML for the bare URL.
+    v2(league, season, '/games', { teamCode: id, limit: 100 }).catch(() => null),
     standings(league).catch(() => [] as StandingGroup[]),
     getJsonOrNull('el', `/v3/competitions/${league.elCode}/statistics/teams/traditional`, { seasonMode: 'Single', seasonCode: season, statisticMode: 'PerGame', phaseTypeCode: 'RS' }),
   ]);

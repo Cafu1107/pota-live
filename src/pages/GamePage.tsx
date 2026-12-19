@@ -18,7 +18,8 @@ import lineChartFilled from '@wearables-ui-toolkit/icons/svg/linechart__filled.s
 import stadiumFilled from '@wearables-ui-toolkit/icons/svg/buildingstadium__filled.svg';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { buildFlow, compareBars, currentRun, gameColors, pct, zoneStats, type Flow, type Side } from '../analysis';
+import { buildFlow, compareBars, currentRun, pct, zoneStats, type Flow, type Side } from '../analysis';
+import { useGameColors } from '../teamColor';
 import { CompareRow, FlowAxis, FlowChart, ShotCourt } from '../components/game/Charts';
 import { StateView } from '../components/StateView';
 import {
@@ -212,7 +213,7 @@ function Stat({ value, word }: { value: string; word: string }) {
 function OverviewTab({ game, detail }: { game: Game; detail?: GameDetail }) {
   const navigate = useNavigate();
   const { isFollowed, toggleFollow } = useDomain();
-  const colors = useMemo(() => gameColors(game), [game]);
+  const colors = useGameColors(game);
   const live = game.status === 'live';
   const following = isFollowed(game);
   const hasBox = !!detail?.box && (detail.box.home.players.length > 0 || detail.box.away.players.length > 0);
@@ -320,7 +321,7 @@ function PlayLine({ play, game, colors }: { play: Play; game: Game; colors: Reco
 // ---------- Stats ----------
 
 function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
-  const colors = useMemo(() => gameColors(game), [game]);
+  const colors = useGameColors(game);
   const bars = useMemo(() => (detail ? compareBars(detail) : []), [detail]);
   return (
     <TabPanel label="Team stats">
@@ -478,7 +479,7 @@ const ZONES = [
 ] as const;
 
 function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
-  const colors = useMemo(() => gameColors(game), [game]);
+  const colors = useGameColors(game);
   const shots = detail?.shots ?? [];
   return (
     <TabPanel label="Shot chart">
@@ -533,7 +534,7 @@ function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
 // ---------- Flow ----------
 
 function FlowTab({ game, detail }: { game: Game; detail?: GameDetail }) {
-  const colors = useMemo(() => gameColors(game), [game]);
+  const colors = useGameColors(game);
   const flow = useMemo(() => (detail ? buildFlow(detail) : null), [detail]);
   const plays = recentPlays(detail?.plays, 20);
   return (
@@ -588,7 +589,7 @@ function FlowSection({ game, flow, colors }: { game: Game; flow: Flow; colors: R
 
 function PreviewPage({ game }: { game: Game }) {
   const { isFollowed, toggleFollow } = useDomain();
-  const colors = useMemo(() => gameColors(game), [game]);
+  const colors = useGameColors(game);
   const following = isFollowed(game);
   const scheduled = game.status === 'scheduled';
   const facts = [game.venue, game.city].filter(Boolean).join(', ');
