@@ -4,8 +4,9 @@
 // focus to what it contains. Once an item inside has focus, the toolkit moves
 // between items and scrolls the text in between on its own, so only the first
 // step in is missing. This adds it: with the scroll view focused, Down focuses
-// the topmost item fully on screen (Up, the lowest). With nothing tappable in
-// view the key falls through and the page scrolls as before.
+// the topmost item fully on screen. With nothing tappable in view the key falls
+// through and the page scrolls as before. Up is left alone: it scrolls back, or
+// at the top hands focus to the tab pill, as the toolkit intends.
 
 import { FOCUSABLE_SELECTOR, SCROLL_VIEW_SELECTOR } from '@wearables-ui-toolkit/foundation/base/FocusNavigationEvents';
 
@@ -23,16 +24,15 @@ function itemsInView(view: HTMLElement): HTMLElement[] {
 }
 
 function onKeyDown(e: KeyboardEvent) {
-  if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented) return;
+  if (e.key !== 'ArrowDown' || e.defaultPrevented) return;
   const view = document.activeElement;
   if (!(view instanceof HTMLElement) || !view.matches(SCROLL_VIEW_SELECTOR)) return;
   if (view.closest('[inert]') || document.querySelector('[data-page-transition-active="true"]')) return;
-  const items = itemsInView(view);
-  if (!items.length) return;
-  const next = e.key === 'ArrowDown' ? items[0] : items[items.length - 1];
+  const [first] = itemsInView(view);
+  if (!first) return;
   e.preventDefault();
   e.stopPropagation();
-  next.focus({ preventScroll: true });
+  first.focus({ preventScroll: true });
 }
 
 export function installScrollEntry() {
