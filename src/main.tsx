@@ -9,7 +9,11 @@ import { GamePage } from './pages/GamePage';
 import { PlayerPage } from './pages/PlayerPage';
 import { TablePage } from './pages/TablePage';
 import { TeamPage } from './pages/TeamPage';
+import { installInputGuard, markPageSettled } from './inputGuard';
 import './app.css';
+
+// Before React renders, so the guard sees taps ahead of every other handler.
+installInputGuard();
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
@@ -19,7 +23,7 @@ function Root() {
       <ReactRouterNavigationProvider>
         <UITApp>
           <DomainProvider>
-            <ReactRouterPageTransition>
+            <ReactRouterPageTransition onTransitionEnd={markPageSettled}>
               {({ location }) => (
                 <Routes location={location}>
                   <Route path="/" element={<HomePager />} />
