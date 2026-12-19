@@ -743,3 +743,49 @@ body,
   align-items: baseline;
   gap: var(--uit-spacing-small);
 }
+
+/* Tappable crests, leaders and roster rows. The negative margin gives the
+   focus surface room around the content without shifting the layout. */
+.team-link,
+.leader-link,
+.roster-link {
+  margin: calc(-1 * var(--uit-spacing-small));
+  min-inline-size: 0;
+}
+
+.team-link .matchup-side,
+.team-link .shot-head,
+.leader-link .leader-cell,
+.roster-link .roster-row {
+  padding: var(--uit-spacing-small);
+}
+
+/* Profile: latest games. */
+.recent-games {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-small);
+}
+
+.log-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--uit-spacing-small);
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13% 13% 13%;
+  align-items: center;
+  column-gap: var(--uit-spacing-small);
+}
+
+.log-head > :not(:first-child) {
+  text-align: end;
+}
+
+.log-game {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}

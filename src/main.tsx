@@ -7,6 +7,7 @@ import { HomePager } from './HomePager';
 import { BoxScorePage } from './pages/BoxScorePage';
 import { GamePage } from './pages/GamePage';
 import { PlayerPage } from './pages/PlayerPage';
+import { ProfilePage } from './pages/ProfilePage';
 import { TablePage } from './pages/TablePage';
 import { TeamPage } from './pages/TeamPage';
 import { installHoverFocus } from './hoverFocus';
@@ -32,6 +33,7 @@ function Root() {
                   <Route path="/game/:leagueId/:id" element={<GamePage />} />
                   <Route path="/game/:leagueId/:id/box" element={<BoxScorePage />} />
                   <Route path="/game/:leagueId/:id/player/:side/:playerId" element={<PlayerPage />} />
+                  <Route path="/player/:leagueId/:playerId" element={<ProfilePage />} />
                   <Route path="/table/:leagueId" element={<TablePage />} />
                   <Route path="/table/:leagueId/:teamId" element={<TeamPage />} />
                   <Route path="*" element={<HomePager />} />

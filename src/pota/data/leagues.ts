@@ -2,6 +2,9 @@ import type { LeagueDef, Region } from './types';
 
 const TBF_LOGO = 'https://tbf.org.tr/assets/images/sites-logo/';
 const ESPN_LEAGUE_LOGO = 'https://a.espncdn.com/i/teamlogos/leagues/500/';
+// Pota Live change: EuroLeague badges bundled in public/leagues (the official
+// API has none; source: TheSportsDB league badges, resized).
+const LOCAL_LOGO = `${import.meta.env.BASE_URL}leagues/`;
 
 // Every league with a free data source (verified 2026-10-02). Order is the
 // default reading order on the scores page: Turkey, Europe, USA, world.
@@ -54,12 +57,12 @@ export const LEAGUES: LeagueDef[] = [
   {
     id: 'euroleague', source: 'euroleague', elCode: 'E', short: 'EuroLeague', region: 'eu', flag: 'EU', gender: 'm',
     name: { tr: 'EuroLeague', en: 'EuroLeague' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 10,
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 10, logo: LOCAL_LOGO + 'euroleague.png',
   },
   {
     id: 'eurocup', source: 'euroleague', elCode: 'U', short: 'EuroCup', region: 'eu', flag: 'EU', gender: 'm',
     name: { tr: 'EuroCup', en: 'EuroCup' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 11,
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 11, logo: LOCAL_LOGO + 'eurocup.png',
   },
   {
     id: 'nba', source: 'espn', espnSlug: 'nba', short: 'NBA', region: 'us', flag: 'US', gender: 'm',

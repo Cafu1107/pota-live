@@ -3,6 +3,7 @@ import {
   AvatarSize,
   Button,
   ButtonRail,
+  Container,
   Page,
   Panel,
   ScrollView,
@@ -29,6 +30,7 @@ import {
   freshestGame,
   leagueName,
   periodLabels,
+  playerKey,
   playScore,
   recentPlays,
   scoreLine,
@@ -329,6 +331,23 @@ function PlayLine({ play, game, colors }: { play: Play; game: Game; colors: Reco
   );
 }
 
+/** A team's crest and code that open its club page, when the feed names the club. */
+function TeamLink({ game, side, className, children }: { game: Game; side: Side; className: string; children: ReactNode }) {
+  const navigate = useNavigate();
+  const team = game[side].team;
+  if (!team.id) return <div className={className}>{children}</div>;
+  return (
+    <Container
+      className="team-link"
+      contentClassName={className}
+      aria-label={`${teamName(game[side])} team page`}
+      onClick={() => navigate(`/table/${game.leagueId}/${encodeURIComponent(team.id)}`)}
+    >
+      {children}
+    </Container>
+  );
+}
+
 // ---------- Stats ----------
 
 function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
@@ -353,13 +372,13 @@ function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
 
 function MatchupHeader({ game, colors }: { game: Game; colors: Record<Side, string> }) {
   const side = (s: Side) => (
-    <div className={`matchup-side${s === sidesOf(game)[1] ? ' matchup-end' : ''}`}>
+    <TeamLink game={game} side={s} className={`matchup-side${s === sidesOf(game)[1] ? ' matchup-end' : ''}`}>
       <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
       <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
         {teamCode(game[s])}
       </TextView>
       <span className="team-dot" style={{ background: colors[s] }} aria-hidden="true" />
-    </div>
+    </TeamLink>
   );
   const [first, second] = sidesOf(game);
   return (
@@ -423,6 +442,7 @@ function Leaders({ game, detail, colors }: { game: Game; detail: GameDetail; col
             end={l.side === second}
             color={colors[l.side]}
             ahead={ahead(l.side)}
+            line={lineOf(detail, l)}
             detail={leaderDetail(r.key, lineOf(detail, l))}
           />
         );
@@ -460,6 +480,7 @@ function LeaderCell({
   end,
   color,
   ahead,
+  line,
   detail,
 }: {
   leader: Leader;
@@ -467,10 +488,13 @@ function LeaderCell({
   end: boolean;
   color: string;
   ahead: boolean;
+  line?: PlayerLine;
   detail: string;
 }) {
-  return (
-    <div className={`leader-cell${end ? ' leader-end' : ''}`}>
+  const navigate = useNavigate();
+  const className = `leader-cell${end ? ' leader-end' : ''}`;
+  const body = (
+    <>
       <Headshot photo={leader.photo} name={leader.name} color={color} crest={game[leader.side].team.logo} size={AvatarSize.LARGE} />
       <div className="leader-text">
         <TextView as="span" textStyle={TextStyle.HEADING1} textColor={ahead ? TextColor.PRIMARY : TextColor.SECONDARY}>
@@ -485,7 +509,21 @@ function LeaderCell({
           </TextView>
         )}
       </div>
-    </div>
+    </>
+  );
+  // Leaders without a box-score line (some feeds) have no player page to open.
+  if (!line) return <div className={className}>{body}</div>;
+  return (
+    <Container
+      className="leader-link"
+      contentClassName={className}
+      aria-label={`${leader.name}, ${leader.value}. Open player`}
+      onClick={() =>
+        navigate(`/game/${game.leagueId}/${encodeURIComponent(game.id)}/player/${leader.side}/${encodeURIComponent(playerKey(line))}`)
+      }
+    >
+      {body}
+    </Container>
   );
 }
 
@@ -513,7 +551,7 @@ function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
               const z = zoneStats(mine, court);
               return (
                 <div key={s} className="shot-col">
-                  <div className="shot-head">
+                  <TeamLink game={game} side={s} className="shot-head">
                     <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
                     <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
                       {teamCode(game[s])}
@@ -521,7 +559,7 @@ function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
                     <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY}>
                       {`${z.all.made}/${z.all.att} · ${pct(z.all)}`}
                     </TextView>
-                  </div>
+                  </TeamLink>
                   <ShotCourt shots={mine} court={court} color={colors[s]} label={`${teamLabel(game[s])}: ${z.all.made} made of ${z.all.att}`} />
                   <div className="zone-grid">
                     {ZONES.map(([word, zone]) => (

@@ -2,10 +2,13 @@ import { ListItem, SubNavigationPager, TextColor, TextStyle, TextView, VerticalL
 import calendarFilled from '@wearables-ui-toolkit/icons/svg/calendar__filled.svg';
 import circleCheckFilled from '@wearables-ui-toolkit/icons/svg/circlecheck__filled.svg';
 import standingsFilled from '@wearables-ui-toolkit/icons/svg/standings__filled.svg';
+import starFilled from '@wearables-ui-toolkit/icons/svg/star__filled.svg';
 import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
+import { HeadshotContent } from './components/Headshot';
 import { StateView } from './components/StateView';
-import { gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
+import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
+import { useFavorites, type FavoriteTeam } from './favorites';
 import { useDomain } from './DomainContext';
 import { localDayOf, todayKey } from './pota/lib/time';
 
@@ -17,6 +20,7 @@ export function HomePager() {
         { label: 'Today', icon: calendarFilled },
         { label: 'Results', icon: circleCheckFilled },
         { label: 'Tables', icon: standingsFilled },
+        { label: 'Favorites', icon: starFilled },
       ]}
       currentPageIndex={pageIndex}
       onPageChange={(i) => setPageIndex(i)}
@@ -26,6 +30,7 @@ export function HomePager() {
       <TodayPage />
       <ResultsPage />
       <TablesPage />
+      <FavoritesPage />
     </SubNavigationPager>
   );
 }
@@ -121,5 +126,80 @@ function TablesPage() {
         />
       ))}
     </VerticalList>
+  );
+}
+
+/** A game belongs to a favorite club by feed id, or by name where feeds disagree on ids. */
+const playsIn = (t: FavoriteTeam, g: Game) =>
+  g.leagueId === t.leagueId &&
+  [g.home.team, g.away.team].some((x) => x.id === t.id || clubName(x).toLowerCase() === t.name.toLowerCase());
+
+function FavoritesPage() {
+  const navigate = useNavigate();
+  const { teams, players } = useFavorites();
+  const { games, results } = useDomain();
+  if (teams.length === 0 && players.length === 0) {
+    return (
+      <StateView
+        kind="empty"
+        title="No favorites yet"
+        body="Open a team or a player and choose Favorite. Their games and stats collect here."
+      />
+    );
+  }
+  const now = games.filter((g) => teams.some((t) => playsIn(t, g)));
+  // Finals from the last two days fill in when a favorite has no game today.
+  const recent = (results ?? []).filter((g) => teams.some((t) => playsIn(t, g) && !now.some((n) => playsIn(t, n)))).slice(0, 3);
+  const live = now.filter((g) => g.status === 'live').length;
+  return (
+    <VerticalList insetForHeader ariaLabel="Favorites">
+      {now.length > 0 && <ListHeading text="FAVORITES PLAYING" live={live} />}
+      {now.map((g) => (
+        <GameCard key={gameKey(g)} game={g} />
+      ))}
+      {recent.length > 0 && <ListHeading text="RECENT RESULTS" />}
+      {recent.map((g) => (
+        <GameCard key={gameKey(g)} game={g} />
+      ))}
+      {teams.length > 0 && <ListHeading text="TEAMS" />}
+      {teams.map((t) => {
+        const next = now.find((g) => playsIn(t, g));
+        return (
+          <ListItem
+            key={`t-${t.leagueId}-${t.id}`}
+            title={t.name}
+            subtitle={[leagueName(t.leagueId), next ? (next.status === 'live' ? 'Live now' : next.status === 'final' ? 'Played today' : 'Plays today') : '']
+              .filter(Boolean)
+              .join(' · ')}
+            avatarSrc={t.logo}
+            avatarAlt=""
+            onClick={() => navigate(`/table/${t.leagueId}/${encodeURIComponent(t.id)}`)}
+          />
+        );
+      })}
+      {players.length > 0 && <ListHeading text="PLAYERS" />}
+      {players.map((p) => (
+        <ListItem
+          key={`p-${p.leagueId}-${p.id}`}
+          title={p.name}
+          subtitle={[p.teamName, leagueName(p.leagueId)].filter(Boolean).join(' · ')}
+          avatarPrimaryContent={<HeadshotContent photo={p.photo} name={p.name} />}
+          avatarBadgeSrc={p.teamLogo}
+          avatarAlt={p.name}
+          onClick={() => navigate(`/player/${p.leagueId}/${encodeURIComponent(p.id)}`)}
+        />
+      ))}
+    </VerticalList>
+  );
+}
+
+function ListHeading({ text, live = 0 }: { text: string; live?: number }) {
+  return (
+    <div className="league-heading">
+      <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+        {text}
+      </TextView>
+      {live > 0 && <span className="uit-text-meta2-emphasized live-text">{`${live} LIVE`}</span>}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { AvatarSize, Page, Panel, ScrollView, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
+import { AvatarSize, Button, ButtonRail, Page, Panel, ScrollView, TextColor, TextStyle, TextView, Toast } from '@wearables-ui-toolkit/mrbd';
+import { isFavoritePlayer, toggleFavoritePlayer, useFavorites } from '../favorites';
 import { useParams } from 'react-router-dom';
 import { useGameColors } from '../teamColor';
 import { Headshot } from '../components/Headshot';
@@ -33,6 +34,19 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
   const game = detail.game;
   const color = useGameColors(game)[s];
   const season = usePlayer(game.leagueId, player.id || undefined).data;
+  const favorites = useFavorites();
+  const starred = !!player.id && isFavoritePlayer(favorites, game.leagueId, player.id);
+  const handleFavorite = () => {
+    const now = toggleFavoritePlayer({
+      leagueId: game.leagueId,
+      id: player.id,
+      name: player.name,
+      photo: player.photo ?? season?.bio.photo,
+      teamName: teamName(game[s]),
+      teamLogo: game[s].team.logo,
+    });
+    Toast.show(now ? 'Added to favorites' : 'Removed from favorites');
+  };
   const sign = (n: number | undefined) => (n === undefined ? '–' : n > 0 ? `+${n}` : String(n));
   const big: Array<[string, string]> = [
     ['PTS', String(player.pts)],
@@ -61,79 +75,89 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
 
   return (
     <Page headerText={teamName(game[s])} enableSystemBarInset={false}>
-      <ScrollView insetForHeader tabIndex={0} ariaLabel={`${player.name} statistics`}>
-        <Panel width="100%">
-          <div className="content-inset">
-            <div className="player-hero">
-              <Headshot photo={player.photo} name={player.name} color={color} crest={game[s].team.logo} size={AvatarSize.XLARGE} />
-              <div className="fact">
-                <TextView as="h1" textStyle={TextStyle.BODY1_EMPHASIZED}>
-                  {player.name}
-                </TextView>
-                <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
-                  {meta}
-                </TextView>
+      <div className="action-page-shell">
+        <ScrollView insetForHeader tabIndex={0} ariaLabel={`${player.name} statistics`}>
+          <Panel width="100%">
+            <div className="content-inset">
+              <div className="player-hero">
+                <Headshot photo={player.photo} name={player.name} color={color} crest={game[s].team.logo} size={AvatarSize.XLARGE} />
+                <div className="fact">
+                  <TextView as="h1" textStyle={TextStyle.BODY1_EMPHASIZED}>
+                    {player.name}
+                  </TextView>
+                  <TextView as="p" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY}>
+                    {meta}
+                  </TextView>
+                </div>
               </div>
-            </div>
 
-            <div className="stat-grid stat-grid-3 player-big" role="table" aria-label="Main statistics">
-              {big.map(([label, value]) => (
-                <div key={label} className="stat" role="cell">
-                  <TextView as="span" textStyle={TextStyle.NUMERAL2}>
-                    {value}
-                  </TextView>
-                  <TextView as="span" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
-                    {label}
-                  </TextView>
-                </div>
-              ))}
-            </div>
-
-            <section className="shooting" aria-label="Shooting">
-              <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
-                SHOOTING
-              </TextView>
-              {shooting.map(([label, m, a]) => {
-                const p = pctOf(m, a);
-                return (
-                  <div key={label} className="shot-row">
-                    <div className="shot-row-text">
-                      <TextView as="span" textStyle={TextStyle.META1}>
-                        {label}
-                      </TextView>
-                      <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED}>
-                        {`${m}/${a}`}
-                      </TextView>
-                      <TextView as="span" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY} className="shot-row-pct">
-                        {p === null ? '–' : `${p}%`}
-                      </TextView>
-                    </div>
-                    <div className="meter" aria-hidden="true">
-                      <span style={{ inlineSize: `${p ?? 0}%`, background: color }} />
-                    </div>
+              <div className="stat-grid stat-grid-3 player-big" role="table" aria-label="Main statistics">
+                {big.map(([label, value]) => (
+                  <div key={label} className="stat" role="cell">
+                    <TextView as="span" textStyle={TextStyle.NUMERAL2}>
+                      {value}
+                    </TextView>
+                    <TextView as="span" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+                      {label}
+                    </TextView>
                   </div>
-                );
-              })}
-            </section>
+                ))}
+              </div>
 
-            <SectionTitle>THIS GAME</SectionTitle>
-            <div className="stat-grid" role="table" aria-label="Other statistics">
-              {other.map(([label, value]) => (
-                <div key={label} className="stat" role="cell">
-                  <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
-                    {value}
-                  </TextView>
-                  <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
-                    {label}
-                  </TextView>
-                </div>
-              ))}
+              <section className="shooting" aria-label="Shooting">
+                <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
+                  SHOOTING
+                </TextView>
+                {shooting.map(([label, m, a]) => {
+                  const p = pctOf(m, a);
+                  return (
+                    <div key={label} className="shot-row">
+                      <div className="shot-row-text">
+                        <TextView as="span" textStyle={TextStyle.META1}>
+                          {label}
+                        </TextView>
+                        <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED}>
+                          {`${m}/${a}`}
+                        </TextView>
+                        <TextView as="span" textStyle={TextStyle.META1} textColor={TextColor.SECONDARY} className="shot-row-pct">
+                          {p === null ? '–' : `${p}%`}
+                        </TextView>
+                      </div>
+                      <div className="meter" aria-hidden="true">
+                        <span style={{ inlineSize: `${p ?? 0}%`, background: color }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <SectionTitle>THIS GAME</SectionTitle>
+              <div className="stat-grid" role="table" aria-label="Other statistics">
+                {other.map(([label, value]) => (
+                  <div key={label} className="stat" role="cell">
+                    <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
+                      {value}
+                    </TextView>
+                    <TextView as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+                      {label}
+                    </TextView>
+                  </div>
+                ))}
+              </div>
+
+              {season && <SeasonSection season={season} />}
             </div>
-
-            {season && <SeasonSection season={season} />}
+          </Panel>
+        </ScrollView>
+        {/* Players without a feed id have no profile to come back to. */}
+        {player.id && (
+          <div className="action-dock">
+            <ButtonRail>
+              <Button title={starred ? 'Unfavorite' : 'Favorite'} onClick={handleFavorite} />
+            </ButtonRail>
           </div>
-        </Panel>
-      </ScrollView>
+        )}
+      </div>
     </Page>
   );
 }
@@ -150,7 +174,7 @@ const one = (v: number | undefined) => (v === undefined ? '–' : v.toFixed(1));
 const percent = (v: number | undefined) => (v === undefined ? '–' : `${(v <= 1 ? v * 100 : v).toFixed(1)}%`);
 
 /** Season averages and the bio facts a broadcaster would put on screen. */
-function SeasonSection({ season }: { season: PlayerDetail }) {
+export function SeasonSection({ season }: { season: PlayerDetail }) {
   const a = season.averages;
   const bio = season.bio;
   const facts = [
