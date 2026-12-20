@@ -10,7 +10,7 @@ import {
   compareFromTotals, emptyLine, feetInchesToCm, hexColor, lbsToKg, madeAtt, num, numOrNull, parseMinutes,
   pushCompare, sortGames,
 } from '../normalize';
-import { addDays, localDayOf, todayKey, zoneDatesForLocalDay } from '../../lib/time';
+import { addDays, localDayOf, todayKey, usEasternDatesForLocalDay } from '../../lib/time';
 import { buildHistory, seasonLabel } from '../../lib/history';
 
 const FT = 0.3048;
@@ -91,7 +91,7 @@ function ncaaParams(l: LeagueDef) {
 }
 
 async function gamesByDate(league: LeagueDef, day: string): Promise<Game[]> {
-  const dates = zoneDatesForLocalDay(day, 'America/New_York').map((d) => d.replace(/-/g, ''));
+  const dates = usEasternDatesForLocalDay(day).map((d) => d.replace(/-/g, ''));
   const pages = await Promise.all(dates.map((d) => site(league, '/scoreboard', { dates: d, ...ncaaParams(league) })));
   const seen = new Set<string>();
   const games: Game[] = [];

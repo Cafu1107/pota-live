@@ -17,7 +17,7 @@ import type {
   TeamDetail,
   TeamRef,
 } from './pota/data/types';
-import { addDays, clockToSeconds, todayKey } from './pota/lib/time';
+import { addDays, clockTime, clockToSeconds, dayMonth, todayKey, weekdayName } from './pota/lib/time';
 
 export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, TeamDetail, TeamRef };
 
@@ -287,13 +287,13 @@ export function periodLine(g: Game): string {
 /** Tip-off time: "20:30" today, "Sun 18:00" on another day. */
 export function formatPointInTime(iso: string): string {
   const d = new Date(iso);
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const time = clockTime(d);
   const now = new Date();
   if (d.toDateString() === now.toDateString()) return time;
   // Within the coming week a weekday is enough; further out it needs a date.
   const days = (d.getTime() - now.getTime()) / 86_400_000;
-  if (days > -6 && days < 6) return `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${time}`;
-  return `${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} ${time}`;
+  if (days > -6 && days < 6) return `${weekdayName(d, true)} ${time}`;
+  return `${dayMonth(d)} ${time}`;
 }
 
 /** What the glasses speaker says when a followed game reaches a break or ends. */

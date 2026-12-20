@@ -11,16 +11,20 @@ import { StateView } from './components/StateView';
 import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
 import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
+import { useLaunchStage, useProgressiveCount } from './useProgressive';
 import { voiceAvailable } from './VoiceTools';
-import { localDayOf, todayKey } from './pota/lib/time';
+import { localDayOf, todayKey, weekdayName } from './pota/lib/time';
 
 export function HomePager() {
   const { pageIndex, setPageIndex } = useDomain();
+  const mounted = useLaunchStage(1);
   // Tabs render the first time they are opened, then stay: the launch draws one
   // list and fetches one set of crests instead of four.
   const [opened, setOpened] = useState(() => new Set([pageIndex]));
   if (!opened.has(pageIndex)) setOpened(new Set(opened).add(pageIndex));
   const tab = (i: number, page: ReactNode) => (opened.has(i) ? page : <div aria-hidden />);
+  // The boot screen's own markup (styled in index.html) until the pager's turn.
+  if (!mounted) return <BootNote />;
   return (
     <SubNavigationPager
       items={[
@@ -45,6 +49,20 @@ export function HomePager() {
 function TodayPage() {
   const { games, day, state, refresh } = useDomain();
   const favorites = useFavorites();
+  // Favorite clubs' games lead the list; they are not repeated under their league.
+  const mine = games.filter((g) => hasFavoriteTeam(favorites, g));
+  const rest = games.filter((g) => !mine.includes(g));
+  const rows: ReactNode[] = [
+    mine.length > 0 && <ListHeading key="h-mine" text="YOUR TEAMS" live={mine.filter((g) => g.status === 'live').length} />,
+    ...mine.map((g) => <GameCard key={gameKey(g)} game={g} />),
+    ...byLeague(rest).flatMap(([leagueId, list]) => [
+      <LeagueHeading key={`h-${leagueId}`} leagueId={leagueId} games={list} />,
+      ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
+    ]),
+  ].filter(Boolean);
+  const shown = useProgressiveCount(rows.length);
+  const ready = useLaunchStage(2);
+  if (!ready) return <BootNote />;
   if (games.length === 0) {
     if (state === 'loading') return <StateView kind="loading" title="Loading scores" body="NBA, EuroLeague, EuroCup and the Turkish Super League." />;
     if (state === 'error')
@@ -52,19 +70,9 @@ function TodayPage() {
     return <StateView kind="empty" title="No games" body="Nothing today or tomorrow in the NBA, EuroLeague, EuroCup or the Turkish Super League." />;
   }
   const label = day && day !== todayKey() ? "Tomorrow's games" : "Today's games";
-  // Favorite clubs' games lead the list; they are not repeated under their league.
-  const mine = games.filter((g) => hasFavoriteTeam(favorites, g));
-  const rest = games.filter((g) => !mine.includes(g));
   return (
     <VerticalList insetForHeader ariaLabel={label}>
-      {mine.length > 0 && <ListHeading text="YOUR TEAMS" live={mine.filter((g) => g.status === 'live').length} />}
-      {mine.map((g) => (
-        <GameCard key={gameKey(g)} game={g} />
-      ))}
-      {byLeague(rest).map(([leagueId, list]) => [
-        <LeagueHeading key={`h-${leagueId}`} leagueId={leagueId} games={list} />,
-        ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
-      ])}
+      {rows.slice(0, shown)}
     </VerticalList>
   );
 }
@@ -91,7 +99,7 @@ function byLeague(games: Game[], perDay = false): Array<[string, Game[]]> {
 
 function LeagueHeading({ leagueId, games, day = false }: { leagueId: string; games: Game[]; day?: boolean }) {
   const round = day
-    ? new Date(games[0].start).toLocaleDateString('en-GB', { weekday: 'long' })
+    ? weekdayName(new Date(games[0].start))
     : games.find((g) => g.round)?.round;
   const live = games.filter((g) => g.status === 'live').length;
   return (
@@ -106,6 +114,11 @@ function LeagueHeading({ leagueId, games, day = false }: { leagueId: string; gam
 
 function ResultsPage() {
   const { results, resultsFailed } = useDomain();
+  const rows = byLeague(results ?? [], true).flatMap(([groupKey, list]) => [
+    <LeagueHeading key={`h-${groupKey}`} leagueId={list[0].leagueId} games={list} day />,
+    ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
+  ]);
+  const shown = useProgressiveCount(rows.length);
   if (!results) {
     return resultsFailed ? (
       <StateView kind="empty" title="Results unavailable" body="Recent finals could not be loaded." />
@@ -116,10 +129,7 @@ function ResultsPage() {
   if (results.length === 0) return <StateView kind="empty" title="No recent finals" body="No games in the last two days." />;
   return (
     <VerticalList insetForHeader ariaLabel="Recent results">
-      {byLeague(results, true).map(([groupKey, list]) => [
-        <LeagueHeading key={`h-${groupKey}`} leagueId={list[0].leagueId} games={list} day />,
-        ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
-      ])}
+      {rows.slice(0, shown)}
     </VerticalList>
   );
 }
@@ -227,6 +237,16 @@ function ListHeading({ text, live = 0 }: { text: string; live?: number }) {
         {text}
       </TextView>
       {live > 0 && <span className="uit-text-meta2-emphasized live-text">{`${live} LIVE`}</span>}
+    </div>
+  );
+}
+
+function BootNote() {
+  return (
+    <div className="boot" role="status">
+      <div className="boot-spinner" />
+      <p className="boot-title">Loading scores</p>
+      <p className="boot-body">NBA, EuroLeague, EuroCup and the Turkish Super League.</p>
     </div>
   );
 }

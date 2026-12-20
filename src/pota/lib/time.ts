@@ -38,21 +38,48 @@ export function localDayRange(key: string): [number, number] {
   return [start, end];
 }
 
-function dateInZone(ms: number, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(
-    new Date(ms),
-  );
-  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
-  return `${get('year')}-${get('month')}-${get('day')}`;
+/**
+ * Hours from UTC to US Eastern time at an instant. Daylight time runs from the second
+ * Sunday of March, 02:00 EST, to the first Sunday of November, 02:00 EDT (the rule
+ * since 2007). Worked out by hand: an Intl formatter with a time zone costs tens of
+ * milliseconds on first use, and this runs on the launch path.
+ */
+export function usEasternOffsetHours(ms: number): number {
+  const year = new Date(ms).getUTCFullYear();
+  const sunday = (month: number, nth: number) => {
+    const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
+    return 1 + ((7 - firstDay) % 7) + 7 * (nth - 1);
+  };
+  const dstStart = Date.UTC(year, 2, sunday(2, 2), 7);
+  const dstEnd = Date.UTC(year, 10, sunday(10, 1), 6);
+  return ms >= dstStart && ms < dstEnd ? -4 : -5;
 }
 
-/** Calendar dates in `timeZone` that overlap the given local day. */
-export function zoneDatesForLocalDay(key: string, timeZone: string): string[] {
+function usEasternDate(ms: number): string {
+  const d = new Date(ms + usEasternOffsetHours(ms) * 3_600_000);
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+/** US Eastern calendar dates (ESPN's scoreboard days) that overlap the given local day. */
+export function usEasternDatesForLocalDay(key: string): string[] {
   const [start, end] = localDayRange(key);
-  const a = dateInZone(start, timeZone);
-  const b = dateInZone(end - 1, timeZone);
+  const a = usEasternDate(start);
+  const b = usEasternDate(end - 1);
   return a === b ? [a] : [a, b];
 }
+
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// English date words without Intl, whose first use per locale costs several
+// milliseconds on the glasses' CPU. Same output as en-GB toLocale*String, except "Sep"
+// where newer ICU writes "Sept".
+/** "20:30" in local time. */
+export const clockTime = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+/** "Sunday", or "Sun" when short. */
+export const weekdayName = (d: Date, short = false) => (short ? WEEKDAYS[d.getDay()].slice(0, 3) : WEEKDAYS[d.getDay()]);
+/** "21 Dec". */
+export const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 
 /**
  * Turkey has used a fixed UTC+3 since 2016. TBF publishes local wall-clock
