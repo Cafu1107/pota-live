@@ -8,9 +8,25 @@
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <title>Pota Live</title>
+    <!-- Painted before the script arrives (about 4 s over the glasses' 500 Kbps link). -->
+    <style>
+      html, body { margin: 0; background: #000; }
+      .boot { box-sizing: border-box; block-size: 100vh; padding: 76px 24px 0; color: #fff; font-family: 'Noto Sans', system-ui, sans-serif; }
+      .boot-spinner { inline-size: 32px; block-size: 32px; border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; border-radius: 50%; animation: boot-spin 1s linear infinite; }
+      .boot-title { margin: 16px 0 4px; font-size: 22px; font-weight: 700; }
+      .boot-body { margin: 0; font-size: 20px; color: rgba(255, 255, 255, 0.8); }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .boot-spinner { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <div class="boot-spinner"></div>
+        <p class="boot-title">Loading scores</p>
+        <p class="boot-body">NBA, EuroLeague, EuroCup and the Turkish Super League.</p>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

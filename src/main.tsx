@@ -4,22 +4,19 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { DomainProvider } from './DomainContext';
 import { HomePager } from './HomePager';
-import { BoxScorePage } from './pages/BoxScorePage';
-import { GamePage } from './pages/GamePage';
-import { PlayerPage } from './pages/PlayerPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { TablePage } from './pages/TablePage';
-import { TeamPage } from './pages/TeamPage';
+import { PrefetchScreens, Screen } from './routes';
 import { VoiceTools } from './VoiceTools';
 import { installHoverFocus } from './hoverFocus';
 import { installInputGuard, markPageSettled } from './inputGuard';
 import { installScrollEntry } from './scrollEntry';
+import { installServiceWorker } from './serviceWorker';
 import './app.css';
 
 // Before React renders, so the guard sees taps ahead of every other handler.
 installInputGuard();
 installHoverFocus();
 installScrollEntry();
+installServiceWorker();
 
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || undefined;
 
@@ -30,16 +27,17 @@ function Root() {
         <UITApp>
           <DomainProvider>
             <VoiceTools />
+            <PrefetchScreens />
             <ReactRouterPageTransition onTransitionEnd={markPageSettled}>
               {({ location }) => (
                 <Routes location={location}>
                   <Route path="/" element={<HomePager />} />
-                  <Route path="/game/:leagueId/:id" element={<GamePage />} />
-                  <Route path="/game/:leagueId/:id/box" element={<BoxScorePage />} />
-                  <Route path="/game/:leagueId/:id/player/:side/:playerId" element={<PlayerPage />} />
-                  <Route path="/player/:leagueId/:playerId" element={<ProfilePage />} />
-                  <Route path="/table/:leagueId" element={<TablePage />} />
-                  <Route path="/table/:leagueId/:teamId" element={<TeamPage />} />
+                  <Route path="/game/:leagueId/:id" element={<Screen of="game" />} />
+                  <Route path="/game/:leagueId/:id/box" element={<Screen of="box" />} />
+                  <Route path="/game/:leagueId/:id/player/:side/:playerId" element={<Screen of="player" />} />
+                  <Route path="/player/:leagueId/:playerId" element={<Screen of="profile" />} />
+                  <Route path="/table/:leagueId" element={<Screen of="table" />} />
+                  <Route path="/table/:leagueId/:teamId" element={<Screen of="team" />} />
                   <Route path="*" element={<HomePager />} />
                 </Routes>
               )}
