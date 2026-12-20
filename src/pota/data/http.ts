@@ -32,13 +32,32 @@ export function proxyUrl(upstream: Upstream, path: string, params?: Record<strin
   return `${base}${path.startsWith('/') ? path : '/' + path}${q ? (path.includes('?') ? '&' : '?') + q : ''}`;
 }
 
-export async function getJson<T = any>(
+// Pota Live change: one launch asks for the same URL several times (an ESPN
+// local day spans two US dates, so today and the two result days overlap; every
+// EuroLeague day reads the round list). Requests made within a few seconds of
+// each other share one response; polls, 15 s or more apart, still go out fresh.
+const SHARE_MS = 5_000;
+const recent = new Map<string, { at: number; body: Promise<unknown> }>();
+
+export function getJson<T = any>(
   upstream: Upstream,
   path: string,
   params?: Record<string, string | number | undefined | null>,
   init?: RequestInit,
 ): Promise<T> {
   const url = proxyUrl(upstream, path, params);
+  if (init) return fetchJson<T>(url, init);
+  const now = Date.now();
+  const hit = recent.get(url);
+  if (hit && now - hit.at < SHARE_MS) return hit.body as Promise<T>;
+  const body = fetchJson<T>(url);
+  recent.set(url, { at: now, body });
+  body.catch(() => recent.delete(url));
+  for (const [k, v] of recent) if (now - v.at >= SHARE_MS) recent.delete(k);
+  return body;
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { headers: { accept: 'application/json' }, ...init });
   if (!res.ok) throw new HttpError(res.status, url);
   const text = await res.text();

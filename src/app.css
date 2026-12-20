@@ -7,6 +7,12 @@ body,
   background: var(--uit-color-background-window);
 }
 
+/* The pager keeps its hidden pages beside the visible one; clip them so the
+   600×600 page never scrolls sideways. */
+#root {
+  overflow: clip;
+}
+
 * {
   box-sizing: border-box;
 }

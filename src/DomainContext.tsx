@@ -63,7 +63,11 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   const [resultsFailed, setResultsFailed] = useState(false);
   const [pageIndex, setPageIndex] = useState(0);
 
+  // Results wait for today's slate: on the glasses' slow link the scores on
+  // screen come first, the last two days after.
+  const slateSettled = state !== 'loading';
   useEffect(() => {
+    if (!slateSettled) return;
     let cancelled = false;
     loadResults()
       .then((r) => !cancelled && setResults(r))
@@ -71,7 +75,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [slateSettled]);
 
   const followedRef = useRef(followed);
   followedRef.current = followed;

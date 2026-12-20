@@ -3,6 +3,7 @@ import calendarFilled from '@wearables-ui-toolkit/icons/svg/calendar__filled.svg
 import circleCheckFilled from '@wearables-ui-toolkit/icons/svg/circlecheck__filled.svg';
 import standingsFilled from '@wearables-ui-toolkit/icons/svg/standings__filled.svg';
 import starFilled from '@wearables-ui-toolkit/icons/svg/star__filled.svg';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { HeadshotContent } from './components/Headshot';
@@ -15,6 +16,11 @@ import { localDayOf, todayKey } from './pota/lib/time';
 
 export function HomePager() {
   const { pageIndex, setPageIndex } = useDomain();
+  // Tabs render the first time they are opened, then stay: the launch draws one
+  // list and fetches one set of crests instead of four.
+  const [opened, setOpened] = useState(() => new Set([pageIndex]));
+  if (!opened.has(pageIndex)) setOpened(new Set(opened).add(pageIndex));
+  const tab = (i: number, page: ReactNode) => (opened.has(i) ? page : <div aria-hidden />);
   return (
     <SubNavigationPager
       items={[
@@ -28,10 +34,10 @@ export function HomePager() {
       homeIndex={0}
       ariaLabel="Pota Live"
     >
-      <TodayPage />
-      <ResultsPage />
-      <TablesPage />
-      <FavoritesPage />
+      {tab(0, <TodayPage />)}
+      {tab(1, <ResultsPage />)}
+      {tab(2, <TablesPage />)}
+      {tab(3, <FavoritesPage />)}
     </SubNavigationPager>
   );
 }
