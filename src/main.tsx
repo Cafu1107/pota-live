@@ -1,5 +1,6 @@
 import { App as UITApp } from '@wearables-ui-toolkit/mrbd';
 import { ReactRouterNavigationProvider, ReactRouterPageTransition } from '@wearables-ui-toolkit/mrbd/react-router';
+import { startTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { DomainProvider } from './DomainContext';
@@ -49,4 +50,7 @@ function Root() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<Root />);
+// As a transition, so React renders the first screen in slices that yield to the browser:
+// one long task would hold the glasses' slow CPU for the whole first render.
+const root = createRoot(document.getElementById('root')!);
+startTransition(() => root.render(<Root />));
