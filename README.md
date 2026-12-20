@@ -20,6 +20,21 @@ Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, Eu
 
 > Built and tested in the browser at the glasses' 600×600 resolution. It has not been tried on a real pair of glasses yet. If you own one, I'd love to hear how it runs.
 
+## Try it on your computer
+
+No glasses needed. Opened as a plain web page, the app looks like a small dark square, so use Meta's simulator to see it the way the glasses show it:
+
+1. Open the app in Chrome on a computer: **[cafu1107.github.io/pota-live](https://cafu1107.github.io/pota-live/)**
+2. Install Meta's **[Ray-Ban Display Simulator](https://chromewebstore.google.com/detail/meta-ray-ban-display-simu/jpjlmmodokemlepklkdbimceggpbjcll)** extension from the Chrome Web Store. To keep its button in view, click the puzzle-piece icon in Chrome's toolbar and pin it.
+3. Go back to the Pota Live tab and click the simulator's button to turn it on. The page becomes the glasses' 600×600 display, see-through where the app is black, over a background you can change.
+4. Move around with the keyboard:
+
+   | Key | On the glasses |
+   |---|---|
+   | Arrow keys | Thumb swipes (D-pad) |
+   | Enter | Pinch (select) |
+   | Escape | Back |
+
 ## Add it to your glasses
 
 1. Open the **Meta AI** app on your phone, signed in with the account your glasses use.
@@ -72,7 +87,7 @@ Each answer goes through the same screens and buttons as the D-pad, so what you 
 <details>
 <summary><b>I don't have the glasses. Can I still try it?</b></summary>
 
-Yes. Open the [live app](https://cafu1107.github.io/pota-live/) in a desktop browser and make the window about 600×600, or use Meta's Ray-Ban Display simulator extension for Chrome. Arrow keys are the D-pad, Enter is a pinch, Escape is Back.
+Yes. Follow [Try it on your computer](#try-it-on-your-computer): open the app in Chrome and turn on Meta's Ray-Ban Display Simulator extension. Without the extension it still works in any browser window of about 600×600, but you won't see how it looks over the real world.
 </details>
 
 <details>
