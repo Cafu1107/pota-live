@@ -6,6 +6,8 @@ Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, Eu
 
 **Live app:** https://cafu1107.github.io/pota-live/
 
+<p align="center"><img src="docs/demo.gif" alt="Opening a game, its stats and a player, adding him to favorites, all with the D-pad" width="400"></p>
+
 > Built and tested in the browser at the glasses' 600×600 resolution. It has not been tried on a real pair of glasses yet. If you own one, I'd love to hear how it runs.
 
 ## Add it to your glasses
