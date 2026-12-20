@@ -1,6 +1,6 @@
 // Turkish leagues: TBF web API (schedule, standings, teams, players, finished games)
 // + FIBA LiveStats (real-time clock, box score, play-by-play and shots).
-import { getJson, getJsonOrNull, proxyUrl } from '../http';
+import { getJson, getJsonOrNull, proxyUrl, tbfImage } from '../http';
 import { flsLite, type FlsLite } from '../../server/fls-lite.mjs';
 import type {
   GameHistory,
@@ -81,8 +81,8 @@ function gameFromMatch(league: LeagueDef, m: any): Game {
     timeTbd: num(m.matchStatusId ?? m.durumId) === 19,
     status,
     period: final ? (m.hasUzatma ? 5 : 4) : undefined,
-    home: { team: { id: String(home.id), name: fixTeam(home.name), logo: home.logoUrl || undefined }, score: final ? hs : null, periods: [], winner: final ? hs! > as! : undefined },
-    away: { team: { id: String(away.id), name: fixTeam(away.name), logo: away.logoUrl || undefined }, score: final ? as : null, periods: [], winner: final ? as! > hs! : undefined },
+    home: { team: { id: String(home.id), name: fixTeam(home.name), logo: tbfImage(home.logoUrl) }, score: final ? hs : null, periods: [], winner: final ? hs! > as! : undefined },
+    away: { team: { id: String(away.id), name: fixTeam(away.name), logo: tbfImage(away.logoUrl) }, score: final ? as : null, periods: [], winner: final ? as! > hs! : undefined },
     venue: m.venueName ?? m.salonAdi ?? m.salon,
     city: m.il || m.sehir ? teamName(m.il ?? m.sehir, 'tr') : undefined,
     round: weekCode(m.week ?? m.formattedWeek),
@@ -225,7 +225,7 @@ function flsBox(j: any, sides: { home: string; away: string }, refs: Map<string,
         name: ref?.name ?? (full ? personName(full, 'tr') : p.name),
         number,
         position: p.playingPosition || undefined,
-        photo: ref?.photo || p.photoT || undefined,
+        photo: tbfImage(ref?.photo || p.photoT),
         starter: num(p.starter) === 1,
         onCourt: num(p.active) === 1,
         dnp: !line.sec,
@@ -367,7 +367,7 @@ function tbfBox(stats: any): Record<Side, TeamBox> | undefined {
         id: p.playerId ? String(p.playerId) : '',
         name: p.playerName ?? '',
         number: p.jerseyNumber || undefined,
-        photo: p.image || undefined,
+        photo: tbfImage(p.image),
         starter: p.isStarter === true,
         dnp: !line.sec,
       } satisfies PlayerLine;
@@ -503,7 +503,7 @@ async function game(league: LeagueDef, id: string): Promise<GameDetail> {
   const team = (t: any, pid: unknown): TeamRef => ({
     id: String(pid ?? t?.teamId ?? ''),
     name: fixTeam(t?.teamName),
-    logo: t?.logo || undefined,
+    logo: tbfImage(t?.logo),
     color: hexColor(t?.hexCode1),
     color2: hexColor(t?.hexCode2),
   });
@@ -531,7 +531,7 @@ async function game(league: LeagueDef, id: string): Promise<GameDetail> {
   }
   for (const p of h.players ?? []) {
     const key = `${p.isHome ? 'home' : 'away'}:${p.jerseyNumber}`;
-    if (!refs.has(key)) refs.set(key, { id: p.playerId ? String(p.playerId) : '', photo: p.image || undefined, name: p.playerName });
+    if (!refs.has(key)) refs.set(key, { id: p.playerId ? String(p.playerId) : '', photo: tbfImage(p.image), name: p.playerName });
   }
 
   const live = await fls(g.ref?.geniusId);
@@ -606,7 +606,7 @@ async function standings(league: LeagueDef): Promise<StandingGroup[]> {
         const w = num(r.g);
         return {
           rank: num(r.sira),
-          team: { id: String(r.takimIslemId), name: fixTeam(r.takimAdi), logo: r.teamLogo || undefined },
+          team: { id: String(r.takimIslemId), name: fixTeam(r.takimAdi), logo: tbfImage(r.teamLogo) },
           gp, w, l: num(r.m),
           pct: gp ? w / gp : undefined,
           pf: num(r.a), pa: num(r.y), diff: num(r.a) - num(r.y),
@@ -630,7 +630,7 @@ async function teams(league: LeagueDef): Promise<TeamRef[]> {
       id: String(t.teamProcessId),
       name: fixTeam(t.teamName),
       abbr: t.teamCode || undefined,
-      logo: t.teamLogoUrl || undefined,
+      logo: tbfImage(t.teamLogoUrl),
       color: hexColor(t.hexRenkKodu1),
       color2: hexColor(t.hexRenkKodu2),
     }))
@@ -674,7 +674,7 @@ async function team(league: LeagueDef, id: string): Promise<TeamDetail> {
       id: String(x.personId),
       name: personName(`${x.firstName ?? ''} ${x.lastName ?? ''}`.trim(), 'tr'),
       number: x.jerseyNo ?? avg?.oyuncuNo ?? undefined,
-      photo: x.playerPhoto || undefined,
+      photo: tbfImage(x.playerPhoto),
       height: numOrNull(x.height) ?? undefined,
       birthDate: x.birthDay ?? undefined,
       age: numOrNull(x.age) ?? ageFrom(x.birthDay),
@@ -707,7 +707,7 @@ async function team(league: LeagueDef, id: string): Promise<TeamDetail> {
     team: {
       id,
       name: fixTeam(d.takimAdi ?? d.tuzelKisiGorunenAd),
-      logo: d.orjinalResim || undefined,
+      logo: tbfImage(d.orjinalResim),
       color: hexColor(d.hexCode1),
       color2: hexColor(d.hexCode2),
     },
@@ -720,7 +720,7 @@ async function team(league: LeagueDef, id: string): Promise<TeamDetail> {
     record: ts ? { w: num(ts.kazanmaToplam), l: num(ts.kaybetmeToplam) } : undefined,
     standing: row ? { rank: row.r.rank, group: row.group } : undefined,
     roster,
-    staff: (staff?.data ?? []).map((s: any) => ({ name: personName(`${s.firstName} ${s.lastName}`, 'tr'), role: s.job, photo: s.resim || undefined })),
+    staff: (staff?.data ?? []).map((s: any) => ({ name: personName(`${s.firstName} ${s.lastName}`, 'tr'), role: s.job, photo: tbfImage(s.resim) })),
     games: sortGames(await withLive(gamesList)),
     stats: st,
   };
@@ -828,8 +828,8 @@ async function player(league: LeagueDef, id: string): Promise<PlayerDetail> {
       id,
       name: p.fullName ?? '',
       number: p.formaNo || undefined,
-      photo: p.playerPic || undefined,
-      team: p.teamName ? { id: '', name: fixTeam(p.teamName), logo: p.teamLogo || undefined } : undefined,
+      photo: tbfImage(p.playerPic),
+      team: p.teamName ? { id: '', name: fixTeam(p.teamName), logo: tbfImage(p.teamLogo) } : undefined,
       height: numOrNull(p.height) ?? undefined,
       weight: numOrNull(p.weight) ?? undefined,
       birthDate: p.birthDate ?? undefined,
@@ -868,8 +868,8 @@ async function leaders(league: LeagueDef): Promise<LeaderCategory[]> {
       entries: rows.slice(0, 10).map((x) => ({
         playerId: String(x.oyuncuKodu),
         name: x.oyuncuAdi,
-        photo: x.fotograf || undefined,
-        team: { id: String(x.takimKodu ?? ''), name: fixTeam(x.takimAdi), logo: x.takimIslemLogo || x.tuzelLogo || x.orjinalResim || undefined },
+        photo: tbfImage(x.fotograf),
+        team: { id: String(x.takimKodu ?? ''), name: fixTeam(x.takimAdi), logo: tbfImage(x.takimIslemLogo || x.tuzelLogo || x.orjinalResim) },
         value: Math.round(num(x.grup) * 10) / 10,
         gp: numOrNull(x.macSayisi) ?? undefined,
       })),
@@ -905,7 +905,7 @@ async function searchPlayers(league: LeagueDef, q: string): Promise<PlayerHit[]>
     name: x.adiSoyadi,
     leagueId: league.id,
     team: fixTeam(x.takimAdi),
-    photo: x.fotograf || undefined,
+    photo: tbfImage(x.fotograf),
     number: x.formaNo || undefined,
   }));
 }

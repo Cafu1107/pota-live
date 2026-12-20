@@ -3,7 +3,9 @@ import type { LeagueDef, Region } from './types';
 const TBF_LOGO = 'https://tbf.org.tr/assets/images/sites-logo/';
 const ESPN_LEAGUE_LOGO = 'https://a.espncdn.com/i/teamlogos/leagues/500/';
 // Pota Live change: EuroLeague badges bundled in public/leagues (the official
-// API has none; source: TheSportsDB league badges, resized).
+// API has none; source: TheSportsDB league badges, resized). The BSL badge is the
+// TBF ball from tbf.org.tr's own logo, bundled because tbf.org.tr images carry
+// Cross-Origin-Resource-Policy: same-origin and would not load here.
 const LOCAL_LOGO = `${import.meta.env.BASE_URL}leagues/`;
 
 // Every league with a free data source (verified 2026-10-02). Order is the
@@ -12,7 +14,7 @@ export const LEAGUES: LeagueDef[] = [
   {
     id: 'bsl', source: 'tbf', tbfPrefix: 'bsl', short: 'BSL', region: 'tr', flag: 'TR', gender: 'm',
     name: { tr: 'Basketbol Süper Ligi', en: 'Turkish Super League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 1, logo: TBF_LOGO + 'bslrenkli.svg',
+    periodMinutes: 10, periods: 4, court: 'fiba', order: 1, logo: LOCAL_LOGO + 'bsl.png',
   },
   {
     id: 'kbsl', source: 'tbf', tbfPrefix: 'kbsl', short: 'KBSL', region: 'tr', flag: 'TR', gender: 'w',
