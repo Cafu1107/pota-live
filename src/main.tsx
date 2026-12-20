@@ -10,6 +10,7 @@ import { PlayerPage } from './pages/PlayerPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { TablePage } from './pages/TablePage';
 import { TeamPage } from './pages/TeamPage';
+import { VoiceTools } from './VoiceTools';
 import { installHoverFocus } from './hoverFocus';
 import { installInputGuard, markPageSettled } from './inputGuard';
 import { installScrollEntry } from './scrollEntry';
@@ -28,6 +29,7 @@ function Root() {
       <ReactRouterNavigationProvider>
         <UITApp>
           <DomainProvider>
+            <VoiceTools />
             <ReactRouterPageTransition onTransitionEnd={markPageSettled}>
               {({ location }) => (
                 <Routes location={location}>

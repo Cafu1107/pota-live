@@ -35,6 +35,18 @@ No store, account or sign-in needed. The app keeps only the games you follow, yo
 | <img src="docs/screens/09-favorites.png" width="300"> | **Favorites:** star teams and players. Your teams' games lead the Today list and get their own tab with recent results. |
 | <img src="docs/screens/10-profile.png" width="300"> | **Profile:** any player from a roster or your favorites: season averages, bio and the latest five games. |
 
+## Ask Meta AI
+
+On glasses with WebMCP turned on, Pota Live hands Meta AI six tools, so you can ask instead of scrolling:
+
+- *"Hey Meta, what's the Lakers score?"*
+- *"Who's playing in the EuroLeague tonight?"*
+- *"Show me the Fenerbahçe game"* and *"follow it"*
+- *"Where are the Celtics in the standings?"*
+- *"Add Real Madrid to my favorites."*
+
+Each answer goes through the same screens and buttons as the D-pad, so what you hear is what the display shows. Clubs that play two competitions (Fenerbahçe, Anadolu Efes, Beşiktaş) are answered for both. The tools are a separate 5 KB file that only loads when the glasses offer WebMCP, so the first load stays the same for everyone else.
+
 ## Built for the glasses
 
 - **[UI Toolkit for Meta Ray-Ban Display](https://github.com/meta/meta-ray-ban-display-ui-toolkit-web)** components and tokens only, D-pad focus, system Back (no in-app back button, per Meta's guidelines).

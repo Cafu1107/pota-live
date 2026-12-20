@@ -10,6 +10,7 @@ import { StateView } from './components/StateView';
 import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
 import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
+import { voiceAvailable } from './VoiceTools';
 import { localDayOf, todayKey } from './pota/lib/time';
 
 export function HomePager() {
@@ -146,7 +147,11 @@ function FavoritesPage() {
       <StateView
         kind="empty"
         title="No favorites yet"
-        body="Open a team or a player and choose Favorite. Their games and stats collect here."
+        body={
+          voiceAvailable()
+            ? 'Open a team or a player and choose Favorite, or say “Hey Meta, add the Lakers to my favorites.”'
+            : 'Open a team or a player and choose Favorite. Their games and stats collect here.'
+        }
       />
     );
   }
