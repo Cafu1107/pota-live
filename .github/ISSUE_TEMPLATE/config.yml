@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open the live app
+    url: https://cafu1107.github.io/pota-live/
+    about: Try Pota Live in your browser at 600×600 or add it to your glasses.

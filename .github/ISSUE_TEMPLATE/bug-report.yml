@@ -1,0 +1,30 @@
+name: Bug report
+description: A wrong score, a missing game or a screen that doesn't work
+labels: [bug]
+body:
+  - type: dropdown
+    id: league
+    attributes:
+      label: League
+      options: [NBA, EuroLeague, EuroCup, Turkish BSL, Not league specific]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Which game or screen, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did you see it?
+      options: [Meta Ray-Ban Display glasses, Meta's simulator, Desktop browser, Phone browser]
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: Drag an image here if you have one.

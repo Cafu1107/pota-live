@@ -1,0 +1,33 @@
+name: Report from real glasses
+description: You tried Pota Live on Meta Ray-Ban Display. Tell me how it went.
+labels: [glasses]
+body:
+  - type: markdown
+    attributes:
+      value: The app hasn't been tested on a real pair yet, so anything you notice helps, good or bad.
+  - type: dropdown
+    id: speed
+    attributes:
+      label: How fast did it open?
+      options: [Instantly, A second or two, Slow (3+ seconds), It didn't open]
+    validations:
+      required: true
+  - type: textarea
+    id: readability
+    attributes:
+      label: Was everything readable?
+      description: Text size, contrast against the real world, team colors.
+  - type: textarea
+    id: input
+    attributes:
+      label: D-pad, pinch and Back
+      description: Anything that moved, opened or closed when you didn't expect it.
+  - type: textarea
+    id: voice
+    attributes:
+      label: Spoken updates and Meta AI (optional)
+      description: Did followed games speak at breaks? Did "Hey Meta, what's the score" work?
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else

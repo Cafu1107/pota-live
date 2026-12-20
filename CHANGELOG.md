@@ -1,0 +1,32 @@
+# Changelog
+
+## 0.5.0 (2026-12-20)
+
+- **Favorites:** star teams and players. Your teams' games lead the Today list, carry a star and get their own Favorites tab with live games, recent results, teams and players.
+- **Player profiles:** season averages, bio and the latest five games for any player on a roster or in your favorites.
+- **Tappable leaders and crests:** game leaders open the player, crests on the Shots tab open the team.
+- **Close-game alerts:** in the last two minutes, with five points or fewer between the teams, the glasses speak a heads-up for followed games and favorite clubs.
+- **Ask Meta AI:** six WebMCP tools (scores, open a game, follow it, standings, favorites, what's on screen). They load only on glasses that offer WebMCP.
+- **Faster launch:** a boot screen inside the HTML, screens loaded on demand, a service worker for the app's own files, and a first render split into short tasks.
+- Fixes from Meta's simulator QA: PNG favicon, no page overflow, fewer requests and DOM nodes.
+
+## 0.4.0 (2026-12-20)
+
+- NBA added and listed first (visitors first, NBA court markings, East/West tables).
+- Standings with playoff and play-in zones and last-five form; team pages with roster and schedule.
+- Club colors read from the crest and lifted to 3:1 contrast on the dark display.
+- Taps during page transitions and through the sub-navigation scrim no longer open things unseen.
+- README, screenshots, add-to-glasses QR code and GitHub Pages deploy.
+
+## 0.3.0 (2026-12-19)
+
+- Broadcast-style score cards grouped by league.
+- Game screen with Stats, Shots (shot chart) and Flow (score margin over the game) tabs.
+
+## 0.2.0 (2026-12-19)
+
+- Today / Results / Tables tabs, game detail, box score, player and play-by-play screens.
+
+## 0.1.0 (2026-12-19)
+
+- First version: live EuroLeague, EuroCup and Turkish BSL scores on Meta Ray-Ban Display, with spoken score updates for followed games.

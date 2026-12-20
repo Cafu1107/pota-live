@@ -4,7 +4,17 @@
 
 Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, EuroCup and the Turkish Basketball Super League, on a 600×600 display you read while the game is on.
 
-**Live app:** https://cafu1107.github.io/pota-live/
+<p align="center">
+  <a href="https://cafu1107.github.io/pota-live/"><img src="https://img.shields.io/badge/Open_the_app-cafu1107.github.io%2Fpota--live-e0592a?style=for-the-badge" alt="Open the app"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Cafu1107/pota-live/actions/workflows/pages.yml"><img src="https://github.com/Cafu1107/pota-live/actions/workflows/pages.yml/badge.svg" alt="Deploy to GitHub Pages"></a>
+  <a href="https://github.com/Cafu1107/pota-live/releases/latest"><img src="https://img.shields.io/github/v/release/Cafu1107/pota-live?color=2b6cb0" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/Cafu1107/pota-live?color=555" alt="License: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Meta_Ray--Ban_Display-600%C3%97600-1877f2" alt="Meta Ray-Ban Display, 600×600">
+  <img src="https://img.shields.io/badge/launch_bundle-%E2%89%88250_KB_gzip-2f855a" alt="Launch bundle about 250 KB gzip">
+</p>
 
 <p align="center"><img src="docs/demo.gif" alt="Opening a game, its stats and a player, adding him to favorites, all with the D-pad" width="400"></p>
 
@@ -57,7 +67,42 @@ Each answer goes through the same screens and buttons as the D-pad, so what you 
 - **Input quirks handled:** taps during page transitions and taps through the sub-navigation scrim no longer open whatever is underneath, unseen. On scrolling pages the D-pad steps into links once they are on screen, after reading past the text above them.
 - **Local conventions:** NBA games list the visitors first (BOS @ LAL); European games lead with the hosts.
 
+## FAQ
+
+<details>
+<summary><b>I don't have the glasses. Can I still try it?</b></summary>
+
+Yes. Open the [live app](https://cafu1107.github.io/pota-live/) in a desktop browser and make the window about 600×600, or use Meta's Ray-Ban Display simulator extension for Chrome. Arrow keys are the D-pad, Enter is a pinch, Escape is Back.
+</details>
+
+<details>
+<summary><b>Is it in Meta's app store?</b></summary>
+
+Not yet. Glasses owners can already add any web app by URL or QR code in the Meta AI app, which is how Pota Live is installed today (see above).
+</details>
+
+<details>
+<summary><b>Does it collect any data?</b></summary>
+
+No. There is no account, no analytics and no server of its own. Followed games, favorites and team colors are stored on the device. Scores are fetched from public sports feeds through the Pota proxy.
+</details>
+
+<details>
+<summary><b>A game or score is missing or wrong.</b></summary>
+
+During live games the list refreshes every 15 seconds and an open game every 10 seconds, while the app is on screen; the feeds themselves can lag a little. If something stays wrong, please [open a bug report](https://github.com/Cafu1107/pota-live/issues/new?template=bug-report.yml) with the league and the game.
+</details>
+
+<details>
+<summary><b>Can I add another league?</b></summary>
+
+Open an issue first. A league needs a public feed with live scores and box scores, and it has to fit the 300 KB launch budget.
+</details>
+
 ## Run it locally
+
+<details>
+<summary>For developers</summary>
 
 ```sh
 npm install
@@ -65,7 +110,12 @@ npm run build
 npm run preview   # http://localhost:4173
 ```
 
-Open it in Chrome at 600×600, or with Meta's Ray-Ban Display simulator. Arrow keys are the D-pad, Enter is a pinch, Escape is Back.
+Open it in Chrome at 600×600, or with Meta's Ray-Ban Display simulator. Arrow keys are the D-pad, Enter is a pinch, Escape is Back. See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules the app keeps and [CHANGELOG.md](CHANGELOG.md) for what changed.
+</details>
+
+## Contributing
+
+Tried it on real glasses? A [glasses report](https://github.com/Cafu1107/pota-live/issues/new?template=glasses-report.yml) is the most useful thing you can send. Bugs and ideas are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Data
 
