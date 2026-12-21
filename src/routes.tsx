@@ -25,6 +25,7 @@ export const pages = {
   profile: page(() => import('./pages/ProfilePage'), 'ProfilePage'),
   table: page(() => import('./pages/TablePage'), 'TablePage'),
   team: page(() => import('./pages/TeamPage'), 'TeamPage'),
+  leagues: page(() => import('./pages/LeaguesPage'), 'LeaguesPage'),
 };
 
 /** A detail screen, with a loading state for the moment its code is still on the way. */

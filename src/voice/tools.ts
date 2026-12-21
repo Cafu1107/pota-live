@@ -6,6 +6,7 @@
  * Loaded only when the glasses expose document.modelContext, so the first
  * load of everyone else stays as small as it was.
  */
+import { chosenLeagues } from '../leagueChoice';
 import {
   clubName,
   gameKey,
@@ -19,6 +20,8 @@ import {
   type Game,
   type StandingGroup,
   type TeamRef,
+  periodsOf,
+  periodWords,
 } from '../domain';
 import { todayKey } from '../pota/lib/time';
 import { isFavoriteTeam, readFavorites, toggleFavoriteTeam } from '../favorites';
@@ -127,12 +130,10 @@ const inGame = (g: Game, hit: TeamHit) =>
 
 // ---------- words for the reply ----------
 
-const PERIOD_WORDS = ['first', 'second', 'third', 'fourth'];
-
 function spokenClock(g: Game): string {
   if (g.isHalftime) return 'at halftime';
-  const p = g.period ?? 0;
-  const period = p > 4 ? 'overtime' : `the ${PERIOD_WORDS[p - 1] ?? 'first'} quarter`;
+  const words = periodWords(g.leagueId, g.period ?? 0);
+  const period = words === 'overtime' ? words : `the ${words}`;
   if (g.isBreak) return `after ${period}`;
   return g.clock?.trim() ? `${g.clock.trim()} left in ${period}` : `in ${period}`;
 }
@@ -149,7 +150,7 @@ export function spokenGame(g: Game): string {
     case 'live':
       return `${a} ${sa}, ${b} ${sb}, ${spokenClock(g)} (${league}).`;
     case 'final':
-      return `Final: ${a} ${sa}, ${b} ${sb}${(g.period ?? 4) > 4 ? ' after overtime' : ''} (${league}).`;
+      return `Final: ${a} ${sa}, ${b} ${sb}${(g.period ?? 0) > periodsOf(g.leagueId) ? ' after overtime' : ''} (${league}).`;
     case 'scheduled':
       return `${a} ${x === 'away' ? 'at' : 'against'} ${b} tips off ${g.timeTbd ? 'at a time to be confirmed' : formatPointInTime(g.start)} (${league}).`;
     default:
@@ -359,7 +360,7 @@ function standingsTool(get: Getter): ModelContextTool {
       if (league === undefined) return badLeague(input.league);
       const team = str(input.team);
       // A team alone searches every table: some clubs play two competitions.
-      const leagues = league ? [league] : team ? [...LEAGUE_IDS] : null;
+      const leagues = league ? [league] : team ? [...chosenLeagues()] : null;
       if (!leagues) return problem('No league or team was given.', `Ask which table: ${LEAGUE_HINT}.`);
 
       const tables = await Promise.allSettled(leagues.map((id) => withTimeout(standingsOf(id, client?.signal), 6000)));
@@ -455,7 +456,7 @@ function favoriteTool(get: Getter): ModelContextTool {
       if (hits.length === 0) {
         // The tables list every club, including the ones with no game in sight, and
         // show every competition a club plays in. Today's games fill in if a table is slow.
-        const leagues = league ? [league] : [...LEAGUE_IDS];
+        const leagues = league ? [league] : [...chosenLeagues()];
         const tables = await Promise.allSettled(leagues.map((id) => withTimeout(standingsOf(id, client?.signal), 5000)));
         const candidates = leagues.flatMap((id, i) => {
           const r = tables[i];

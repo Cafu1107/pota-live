@@ -30,6 +30,7 @@ import {
   freshestGame,
   leagueName,
   periodLabels,
+  periodTag,
   playerKey,
   playScore,
   recentPlays,
@@ -315,13 +316,13 @@ function LastPlay({ detail, game, colors }: { detail: GameDetail; game: Game; co
 function PlayLine({ play, game, colors }: { play: Play; game: Game; colors: Record<Side, string> }) {
   const scoring = !!play.made && (play.points ?? 0) > 0;
   const score = playScore(game, play);
-  const when = `${play.period > 4 ? 'OT' : `Q${play.period}`} ${play.clock}`;
+  const when = `${periodTag(game.leagueId, play.period)} ${play.clock}`;
   return (
     <div className="play-line">
       <span className="play-mark" style={play.side ? { background: colors[play.side] } : undefined} aria-hidden="true" />
       <div className="fact">
         <TextView as="p" textStyle={scoring ? TextStyle.BODY2_EMPHASIZED : TextStyle.BODY2}>
-          {describePlay(play)}
+          {describePlay(play, game.leagueId)}
         </TextView>
         <TextView as="p" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
           {[when, play.side ? teamCode(game[play.side]) : '', score].filter(Boolean).join(' · ')}
@@ -635,7 +636,7 @@ function FlowSection({ game, flow, colors }: { game: Game; flow: Flow; colors: R
       </div>
       <div className="flow-wrap">
         <FlowChart flow={flow} colors={colors} label={label} />
-        <FlowAxis flow={flow} />
+        <FlowAxis flow={flow} leagueId={game.leagueId} />
       </div>
       <div className="stat-grid stat-grid-2">
         <Stat value={String(flow.leadChanges)} word="LEAD CHANGES" />

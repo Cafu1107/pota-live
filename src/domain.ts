@@ -1,5 +1,6 @@
 // Pota Live domain: which leagues we follow, how games are loaded, and how
 // they are described in the few words a glasses display can hold.
+import { chosenLeagues, OFFERED } from './leagueChoice';
 import { getLeague } from './pota/data/leagues';
 import { espnProvider } from './pota/data/providers/espn';
 import { euroleagueProvider } from './pota/data/providers/euroleague';
@@ -22,11 +23,12 @@ import { addDays, clockTime, clockToSeconds, dayMonth, todayKey, weekdayName } f
 export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, TeamDetail, TeamRef };
 
 /**
- * Leagues in reading order. The glasses sell worldwide, so the league most
- * wearers know comes first: NBA, then Europe's top two competitions, then the
- * Turkish Super League (BSL).
+ * Every league on offer, in reading order. The glasses sell worldwide, so the
+ * league most wearers know comes first: NBA, then Europe's top two
+ * competitions, then the Turkish Super League (BSL), then the optional ones.
+ * Which of them load is the wearer's choice (leagueChoice.ts).
  */
-export const LEAGUE_IDS = ['nba', 'euroleague', 'eurocup', 'bsl'] as const;
+export const LEAGUE_IDS = OFFERED;
 
 const PROVIDERS: Record<string, Provider> = { espn: espnProvider, euroleague: euroleagueProvider, tbf: tbfProvider };
 
@@ -51,7 +53,15 @@ export function courtKind(leagueId: string): string {
 }
 
 export function leagueDefs(): LeagueDef[] {
-  return LEAGUE_IDS.map((id) => getLeague(id)).filter((l): l is LeagueDef => !!l);
+  return chosenLeagues()
+    .map((id) => getLeague(id))
+    .filter((l): l is LeagueDef => !!l);
+}
+
+/** The chosen leagues as a sentence: "NBA, EuroLeague and the Turkish Super League". */
+export function leagueList(): string {
+  const names = leagueDefs().map((l) => (/^(Turkish|NBA G)/.test(l.name.en) ? `the ${l.name.en}` : l.name.en));
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
 }
 
 export function leagueShort(leagueId: string): string {
@@ -141,7 +151,7 @@ export function loadStandings(leagueId: string): Promise<StandingGroup[]> {
 export async function loadSlate(): Promise<Slate> {
   const today = todayKey();
   const first = await gamesOn(today);
-  if (first.games.length > 0 || first.failed === LEAGUE_IDS.length) {
+  if (first.games.length > 0 || first.failed === leagueDefs().length) {
     return { games: sortSlate(first.games), day: today, failed: first.failed };
   }
   const tomorrow = addDays(today, 1);
@@ -253,9 +263,25 @@ export function playScore(g: Pick<Game, 'leagueId'>, p: Play): string {
   return sidesOf(g)[0] === 'home' ? `${p.homeScore}–${p.awayScore}` : `${p.awayScore}–${p.homeScore}`;
 }
 
-function periodName(g: Game, periods = 4): string {
-  const p = g.period ?? 0;
-  return p > periods ? `OT${p - periods > 1 ? p - periods : ''}` : `Q${p}`;
+/** Regular periods of a league: four quarters, or two halves in men's college games. */
+export const periodsOf = (leagueId: string) => getLeague(leagueId)?.periods ?? 4;
+
+/** "Q3", "H2", "OT", "OT2". */
+export function periodTag(leagueId: string, p: number): string {
+  const n = periodsOf(leagueId);
+  if (p > n) return `OT${p - n > 1 ? p - n : ''}`;
+  return n === 2 ? `H${p}` : `Q${p}`;
+}
+
+/** "third quarter", "second half", "overtime". */
+export function periodWords(leagueId: string, p: number): string {
+  const n = periodsOf(leagueId);
+  if (p > n) return 'overtime';
+  return `${['first', 'second', 'third', 'fourth'][p - 1] ?? 'first'} ${n === 2 ? 'half' : 'quarter'}`;
+}
+
+function periodName(g: Game): string {
+  return periodTag(g.leagueId, g.period ?? 0);
 }
 
 /** One short fact about where the game stands. */
@@ -266,7 +292,7 @@ export function statusText(g: Game): string {
       if (g.isBreak) return `End of ${periodName(g)}`;
       return g.clock ? `${periodName(g)} ${g.clock}` : periodName(g);
     case 'final':
-      return (g.period ?? 4) > 4 ? 'Final OT' : 'Final';
+      return (g.period ?? 0) > periodsOf(g.leagueId) ? 'Final OT' : 'Final';
     case 'postponed':
       return 'Postponed';
     case 'cancelled':
@@ -303,17 +329,15 @@ export function spokenUpdate(g: Game): string {
     .join(', ');
   if (g.status === 'final') return `Final. ${score}.`;
   if (g.isHalftime) return `Halftime. ${score}.`;
-  const p = g.period ?? 0;
-  const label = p > 4 ? 'overtime' : ['first', 'second', 'third', 'fourth'][p - 1] + ' quarter';
-  return `End of ${label}. ${score}.`;
+  return `End of ${periodWords(g.leagueId, g.period ?? 0)}. ${score}.`;
 }
 
-/** Clutch: the last two minutes of the fourth quarter or overtime, within five points. */
+/** Clutch: the last two minutes of the last period or overtime, within five points. */
 export const CLUTCH_SECONDS = 120;
 export const CLUTCH_MARGIN = 5;
 
 export function isClutch(g: Game): boolean {
-  if (g.status !== 'live' || g.isBreak || g.isHalftime || (g.period ?? 0) < 4 || !g.clock?.trim()) return false;
+  if (g.status !== 'live' || g.isBreak || g.isHalftime || (g.period ?? 0) < periodsOf(g.leagueId) || !g.clock?.trim()) return false;
   const left = clockToSeconds(g.clock);
   const margin = Math.abs((g.home.score ?? 0) - (g.away.score ?? 0));
   return left > 0 && left <= CLUTCH_SECONDS && margin <= CLUTCH_MARGIN;
@@ -324,8 +348,8 @@ export function spokenClutch(g: Game): string {
   const score = sidesOf(g)
     .map((s) => `${teamLabel(g[s])} ${g[s].score ?? 0}`)
     .join(', ');
-  const p = g.period ?? 4;
-  const when = p > 4 ? 'overtime' : 'the fourth';
+  const p = g.period ?? periodsOf(g.leagueId);
+  const when = p > periodsOf(g.leagueId) ? 'overtime' : `the ${periodWords(g.leagueId, p)}`;
   return `Close game. ${score}, ${g.clock?.trim()} left in ${when}.`;
 }
 
@@ -342,10 +366,10 @@ export function milestone(g: Game): string | null {
   return null;
 }
 
-/** "Q1 Q2 Q3 Q4 OT" column labels for the per-period grid. */
-export function periodLabels(g: Game, periods = 4): string[] {
-  const n = Math.max(g.home.periods.length, g.away.periods.length, periods);
-  return Array.from({ length: n }, (_, i) => (i < periods ? `Q${i + 1}` : `OT${i - periods + 1 > 1 ? i - periods + 1 : ''}`));
+/** "Q1 Q2 Q3 Q4 OT" (or "H1 H2 OT") column labels for the per-period grid. */
+export function periodLabels(g: Game): string[] {
+  const n = Math.max(g.home.periods.length, g.away.periods.length, periodsOf(g.leagueId));
+  return Array.from({ length: n }, (_, i) => periodTag(g.leagueId, i + 1));
 }
 
 /** "C. Hayes-Davis" from "Carsen Edwards Hayes-Davis" style names. */
@@ -377,7 +401,7 @@ const KIND_WORDS: Partial<Record<Play['kind'], string>> = {
 };
 
 /** English description built from the structured play, so Turkish feeds read the same. */
-export function describePlay(p: Play): string {
+export function describePlay(p: Play, leagueId = ''): string {
   const who = p.player ? shortName(p.player) : '';
   const shot = (label: string) => `${label} ${p.made ? 'made' : 'missed'}${who ? ` · ${who}` : ''}`;
   switch (p.kind) {
@@ -388,7 +412,7 @@ export function describePlay(p: Play): string {
     case 'ft':
       return shot('Free throw');
     case 'period':
-      return p.detail === 'start' ? `Start of ${p.period > 4 ? 'overtime' : `Q${p.period}`}` : `End of ${p.period > 4 ? 'overtime' : `Q${p.period}`}`;
+      return `${p.detail === 'start' ? 'Start' : 'End'} of ${p.period > periodsOf(leagueId) ? 'overtime' : periodTag(leagueId, p.period)}`;
     default: {
       const word = KIND_WORDS[p.kind];
       if (word) return who ? `${word} · ${who}` : word;

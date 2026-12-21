@@ -37,6 +37,7 @@ function Root() {
                   <Route path="/game/:leagueId/:id/box" element={<Screen of="box" />} />
                   <Route path="/game/:leagueId/:id/player/:side/:playerId" element={<Screen of="player" />} />
                   <Route path="/player/:leagueId/:playerId" element={<Screen of="profile" />} />
+                  <Route path="/leagues" element={<Screen of="leagues" />} />
                   <Route path="/table/:leagueId" element={<Screen of="table" />} />
                   <Route path="/table/:leagueId/:teamId" element={<Screen of="team" />} />
                   <Route path="*" element={<HomePager />} />

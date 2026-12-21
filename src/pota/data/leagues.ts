@@ -79,7 +79,7 @@ export const LEAGUES: LeagueDef[] = [
   {
     id: 'gleague', source: 'espn', espnSlug: 'nba-development', short: 'G League', region: 'us', flag: 'US', gender: 'm',
     name: { tr: 'NBA G League', en: 'NBA G League' },
-    periodMinutes: 12, periods: 4, court: 'nba', order: 14,
+    periodMinutes: 12, periods: 4, court: 'nba', order: 14, logo: ESPN_LEAGUE_LOGO + 'nba_gleague.png',
   },
   {
     id: 'ncaam', source: 'espn', espnSlug: 'mens-college-basketball', short: 'NCAA', region: 'us', flag: 'US', gender: 'm',

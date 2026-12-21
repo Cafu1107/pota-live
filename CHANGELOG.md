@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Choose your leagues:** Tables → Choose leagues switches leagues on and off. NBA, EuroLeague, EuroCup and the Turkish Super League stay on by default; NBA G League, NCAA Men, NCAA Women, WNBA and Australia's NBL can be added. College leagues show scores only (their standings have some thirty conferences).
+- Men's college games are played in halves: the period grid, flow chart, plays and spoken updates now say H1 and H2 instead of four quarters.
+
 ## 0.5.0 (2026-12-20)
 
 - **Favorites:** star teams and players. Your teams' games lead the Today list, carry a star and get their own Favorites tab with live games, recent results, teams and players.

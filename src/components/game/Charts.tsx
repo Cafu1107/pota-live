@@ -2,6 +2,7 @@
 // charts scale with the panel; colors are the teams' validated identity colors.
 import { TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
 import { FIBA_COURT, type CompareBar, type Court, type Flow, type Shot, type Side } from '../../analysis';
+import { periodTag } from '../../domain';
 
 // ---------- score margin ----------
 
@@ -43,7 +44,7 @@ export function FlowChart({ flow, colors, label }: { flow: Flow; colors: Record<
 }
 
 /** Q1…OT labels centered under each period of the flow chart. */
-export function FlowAxis({ flow }: { flow: Flow }) {
+export function FlowAxis({ flow, leagueId }: { flow: Flow; leagueId: string }) {
   const starts = flow.periodStarts;
   return (
     <div className="flow-axis" aria-hidden="true">
@@ -57,7 +58,7 @@ export function FlowAxis({ flow }: { flow: Flow }) {
             textColor={TextColor.SECONDARY}
             style={{ flexGrow: Math.max(1, end - s) }}
           >
-            {i < 4 ? `Q${i + 1}` : `OT${i > 4 ? i - 3 : ''}`}
+            {periodTag(leagueId, i + 1)}
           </TextView>
         );
       })}

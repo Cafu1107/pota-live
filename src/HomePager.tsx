@@ -2,13 +2,15 @@ import { ListItem, SubNavigationPager, TextColor, TextStyle, TextView, VerticalL
 import calendarFilled from '@wearables-ui-toolkit/icons/svg/calendar__filled.svg';
 import circleCheckFilled from '@wearables-ui-toolkit/icons/svg/circlecheck__filled.svg';
 import standingsFilled from '@wearables-ui-toolkit/icons/svg/standings__filled.svg';
+import listFilled from '@wearables-ui-toolkit/icons/svg/sliders2horizontal__filled.svg';
 import starFilled from '@wearables-ui-toolkit/icons/svg/star__filled.svg';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { HeadshotContent } from './components/Headshot';
 import { StateView } from './components/StateView';
-import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueName, type Game } from './domain';
+import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueList, leagueName, type Game } from './domain';
+import { NO_TABLE, OFFERED, useChosenLeagues } from './leagueChoice';
 import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
 import { useLaunchStage, useProgressiveCount } from './useProgressive';
@@ -64,10 +66,10 @@ function TodayPage() {
   const ready = useLaunchStage(2);
   if (!ready) return <BootNote />;
   if (games.length === 0) {
-    if (state === 'loading') return <StateView kind="loading" title="Loading scores" body="NBA, EuroLeague, EuroCup and the Turkish Super League." />;
+    if (state === 'loading') return <StateView kind="loading" title="Loading scores" body={`${leagueList()}.`} />;
     if (state === 'error')
       return <StateView kind="error" title="Scores unavailable" body="The score service did not answer." onRetry={refresh} />;
-    return <StateView kind="empty" title="No games" body="Nothing today or tomorrow in the NBA, EuroLeague, EuroCup or the Turkish Super League." />;
+    return <StateView kind="empty" title="No games" body={`Nothing today or tomorrow in ${leagueList().replace(/ and /, ' or ')}.`} />;
   }
   const label = day && day !== todayKey() ? "Tomorrow's games" : "Today's games";
   return (
@@ -138,9 +140,12 @@ const REGION: Record<string, string> = { us: 'United States', eu: 'Europe', tr: 
 
 function TablesPage() {
   const navigate = useNavigate();
+  const chosen = useChosenLeagues();
   return (
     <VerticalList insetForHeader ariaLabel="League tables">
-      {leagueDefs().map((l) => (
+      {leagueDefs()
+        .filter((l) => !NO_TABLE.includes(l.id))
+        .map((l) => (
         <ListItem
           key={l.id}
           title={l.name.en}
@@ -150,6 +155,13 @@ function TablesPage() {
           onClick={() => navigate(`/table/${l.id}`)}
         />
       ))}
+      <ListHeading text="YOUR LEAGUES" />
+      <ListItem
+        title="Choose leagues"
+        subtitle={`${chosen.length} of ${OFFERED.length} on · G League, NCAA, WNBA, NBL`}
+        icon={listFilled}
+        onClick={() => navigate('/leagues')}
+      />
     </VerticalList>
   );
 }
@@ -246,7 +258,7 @@ function BootNote() {
     <div className="boot" role="status">
       <div className="boot-spinner" />
       <p className="boot-title">Loading scores</p>
-      <p className="boot-body">NBA, EuroLeague, EuroCup and the Turkish Super League.</p>
+      <p className="boot-body">{`${leagueList()}.`}</p>
     </div>
   );
 }

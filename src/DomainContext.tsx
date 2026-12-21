@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Toast } from '@wearables-ui-toolkit/mrbd';
+import { useChosenLeagues } from './leagueChoice';
 import { clutchNote, gameKey, isClutch, loadResults, loadSlate, milestone, spokenClutch, spokenUpdate, type Game } from './domain';
 import { hasFavoriteTeam, readFavorites } from './favorites';
 
@@ -65,6 +66,19 @@ export function DomainProvider({ children }: { children: ReactNode }) {
 
   // Results wait for today's slate: on the glasses' slow link the scores on
   // screen come first, the last two days after.
+  // A league switched on or off: drop what is on screen and load the new set.
+  const chosen = useChosenLeagues();
+  const firstChoice = useRef(chosen);
+  useEffect(() => {
+    if (firstChoice.current === chosen) return;
+    firstChoice.current = chosen;
+    setGames([]);
+    setResults(null);
+    setResultsFailed(false);
+    setState('loading');
+    setTick((t) => t + 1);
+  }, [chosen]);
+
   const slateSettled = state !== 'loading';
   useEffect(() => {
     if (!slateSettled) return;
