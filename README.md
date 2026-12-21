@@ -2,7 +2,7 @@
 
 # Pota Live
 
-Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, EuroCup and the Turkish Basketball Super League, on a 600×600 display you read while the game is on.
+Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, EuroCup and the Turkish Basketball Super League, on a 600×600 display you read while the game is on. NBA G League, NCAA, WNBA and Australia's NBL can be switched on too.
 
 <p align="center">
   <a href="https://cafu1107.github.io/pota-live/"><img src="https://img.shields.io/badge/Open_the_app-cafu1107.github.io%2Fpota--live-e0592a?style=for-the-badge" alt="Open the app"></a>
@@ -58,6 +58,7 @@ No store, account or sign-in needed. The app keeps only the games you follow, yo
 | <img src="docs/screens/05-flow.png" width="300"> | **Flow:** score margin over the game, lead changes, ties and the latest plays. |
 | <img src="docs/screens/06-player.png" width="300"> | **Player:** this game's line, shooting, season averages and bio, with Favorite and a link to the full profile. |
 | <img src="docs/screens/07-table.png" width="300"> | **Tables:** standings with playoff and play-in zones, last-five form, or East/West tabs with games behind and streaks for the NBA. |
+| | **Choose leagues** (at the end of Tables): switch leagues on and off. The four above are on by default; NBA G League, NCAA Men and Women, WNBA and NBL can be added. College leagues show scores only. |
 | <img src="docs/screens/08-team.png" width="300"> | **Team:** record, form, next game, season averages, roster and schedule. |
 | <img src="docs/screens/09-favorites.png" width="300"> | **Favorites:** star teams and players. Your teams' games lead the Today list and get their own tab with recent results. |
 | <img src="docs/screens/10-profile.png" width="300"> | **Profile:** any player from a roster or your favorites: season averages, bio and the latest five games. |
