@@ -44,10 +44,11 @@ export function TablePage() {
   if (groups.length === 0) {
     return (
       <Page headerText={header} enableSystemBarInset={false}>
-        <StateView
-          kind={remote.state === 'loading' ? 'loading' : 'empty'}
-          title={remote.state === 'loading' ? 'Loading table' : 'No table'}
-        />
+        {remote.state === 'error' ? (
+          <StateView kind="error" title="Table unavailable" body={`The ${header} feed did not answer. Trying again in 30 seconds.`} />
+        ) : (
+          <StateView kind={remote.state === 'loading' ? 'loading' : 'empty'} title={remote.state === 'loading' ? 'Loading table' : 'No table yet'} />
+        )}
       </Page>
     );
   }

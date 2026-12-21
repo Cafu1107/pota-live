@@ -73,7 +73,7 @@ export function GamePage() {
     return (
       <Page headerText="Game" enableSystemBarInset={false}>
         {remote.state === 'error' ? (
-          <StateView kind="empty" title="Game not found" body="This game could not be loaded." />
+          <StateView kind="error" title="Game unavailable" body="The score feed did not answer. Trying again in 30 seconds." />
         ) : (
           <StateView kind="loading" title="Loading game" />
         )}

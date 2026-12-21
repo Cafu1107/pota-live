@@ -75,17 +75,16 @@ export function leagueName(leagueId: string): string {
 /** A stable key for a game across leagues. */
 export const gameKey = (g: Pick<Game, 'leagueId' | 'id'>) => `${g.leagueId}:${g.id}`;
 
-async function gamesOn(day: string): Promise<{ games: Game[]; failed: number }> {
-  const results = await Promise.allSettled(
-    leagueDefs().map((l) => PROVIDERS[l.source].gamesByDate(l, day)),
-  );
+async function gamesOn(day: string): Promise<{ games: Game[]; failed: number; missing: string[] }> {
+  const leagues = leagueDefs();
+  const results = await Promise.allSettled(leagues.map((l) => PROVIDERS[l.source].gamesByDate(l, day)));
   const games: Game[] = [];
-  let failed = 0;
-  for (const r of results) {
+  const missing: string[] = [];
+  results.forEach((r, i) => {
     if (r.status === 'fulfilled') games.push(...r.value);
-    else failed++;
-  }
-  return { games, failed };
+    else missing.push(leagues[i].id);
+  });
+  return { games, failed: missing.length, missing };
 }
 
 export interface Slate {
@@ -94,6 +93,8 @@ export interface Slate {
   day: string;
   /** Leagues whose request failed. */
   failed: number;
+  /** Their ids, in reading order. */
+  missing: string[];
 }
 
 const ORDER: Record<Game['status'], number> = { live: 0, scheduled: 1, final: 2, postponed: 3, cancelled: 4 };
@@ -152,11 +153,11 @@ export async function loadSlate(): Promise<Slate> {
   const today = todayKey();
   const first = await gamesOn(today);
   if (first.games.length > 0 || first.failed === leagueDefs().length) {
-    return { games: sortSlate(first.games), day: today, failed: first.failed };
+    return { games: sortSlate(first.games), day: today, failed: first.failed, missing: first.missing };
   }
   const tomorrow = addDays(today, 1);
   const next = await gamesOn(tomorrow);
-  return { games: sortSlate(next.games), day: tomorrow, failed: next.failed };
+  return { games: sortSlate(next.games), day: tomorrow, failed: next.failed, missing: next.missing };
 }
 
 // ---------- words for a 600×600 display ----------

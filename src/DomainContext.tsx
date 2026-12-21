@@ -12,6 +12,8 @@ interface DomainValue {
   state: LoadState;
   /** Some leagues failed while others loaded. */
   partial: boolean;
+  /** Leagues that did not answer on the last load. */
+  missing: string[];
   updatedAt: number | null;
   followed: ReadonlySet<string>;
   isFollowed: (g: Game) => boolean;
@@ -57,6 +59,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   const [day, setDay] = useState<string | null>(null);
   const [state, setState] = useState<LoadState>('loading');
   const [partial, setPartial] = useState(false);
+  const [missing, setMissing] = useState<string[]>([]);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [followed, setFollowed] = useState<Set<string>>(readFollowed);
   const [tick, setTick] = useState(0);
@@ -132,6 +135,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
         setGames(slate.games);
         setDay(slate.day);
         setPartial(slate.failed > 0);
+        setMissing((m) => (m.join() === slate.missing.join() ? m : slate.missing));
         setUpdatedAt(Date.now());
         setState(slate.failed > 0 && slate.games.length === 0 ? 'error' : 'ready');
         const anyLive = slate.games.some((g) => g.status === 'live');
@@ -185,6 +189,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
       day,
       state,
       partial,
+      missing,
       updatedAt,
       followed,
       isFollowed: (g) => followed.has(gameKey(g)),
@@ -198,7 +203,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
         games.find((g) => g.leagueId === leagueId && g.id === id) ??
         results?.find((g) => g.leagueId === leagueId && g.id === id),
     }),
-    [games, day, state, partial, updatedAt, followed, toggleFollow, refresh, results, resultsFailed, pageIndex],
+    [games, day, state, partial, missing, updatedAt, followed, toggleFollow, refresh, results, resultsFailed, pageIndex],
   );
 
   return <DomainContext.Provider value={value}>{children}</DomainContext.Provider>;

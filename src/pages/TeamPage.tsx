@@ -52,7 +52,11 @@ export function TeamPage() {
     const loading = remote.state === 'loading' || standings.state === 'loading';
     return (
       <Page headerText="Team" enableSystemBarInset={false}>
-        <StateView kind={loading ? 'loading' : 'empty'} title={loading ? 'Loading team' : 'Team not found'} />
+        {!loading && remote.state === 'error' ? (
+          <StateView kind="error" title="Team unavailable" body="The club feed did not answer. Trying again in 30 seconds." />
+        ) : (
+          <StateView kind={loading ? 'loading' : 'empty'} title={loading ? 'Loading team' : 'Team not found'} />
+        )}
       </Page>
     );
   }

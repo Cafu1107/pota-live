@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { GameCard } from './components/GameCard';
 import { HeadshotContent } from './components/Headshot';
 import { StateView } from './components/StateView';
-import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueList, leagueName, type Game } from './domain';
+import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueList, leagueName, leagueShort, type Game } from './domain';
 import { NO_TABLE, OFFERED, useChosenLeagues } from './leagueChoice';
 import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
@@ -49,7 +49,7 @@ export function HomePager() {
 }
 
 function TodayPage() {
-  const { games, day, state, refresh } = useDomain();
+  const { games, day, state, refresh, missing } = useDomain();
   const favorites = useFavorites();
   // Favorite clubs' games lead the list; they are not repeated under their league.
   const mine = games.filter((g) => hasFavoriteTeam(favorites, g));
@@ -61,6 +61,8 @@ function TodayPage() {
       <LeagueHeading key={`h-${leagueId}`} leagueId={leagueId} games={list} />,
       ...list.map((g) => <GameCard key={gameKey(g)} game={g} />),
     ]),
+    // A league that did not answer says so at the end instead of looking like a quiet day.
+    missing.length > 0 && <ListHeading key="h-missing" text={`${missing.map(leagueShort).join(', ')} DID NOT ANSWER · RETRYING`} />,
   ].filter(Boolean);
   const shown = useProgressiveCount(rows.length);
   const ready = useLaunchStage(2);

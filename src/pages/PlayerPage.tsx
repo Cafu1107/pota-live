@@ -19,10 +19,11 @@ export function PlayerPage() {
   if (!player || !detail) {
     return (
       <Page headerText="Player" enableSystemBarInset={false}>
-        <StateView
-          kind={remote.state === 'loading' ? 'loading' : 'empty'}
-          title={remote.state === 'loading' ? 'Loading player' : 'Player not found'}
-        />
+        {remote.state === 'error' ? (
+          <StateView kind="error" title="Player unavailable" body="The score feed did not answer. Trying again in 30 seconds." />
+        ) : (
+          <StateView kind={remote.state === 'loading' ? 'loading' : 'empty'} title={remote.state === 'loading' ? 'Loading player' : 'Player not found'} />
+        )}
       </Page>
     );
   }
