@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom', 'react-router-dom']
+      toolchain:
+        patterns: ['vite', '@vitejs/*', 'typescript', 'vitest']
+    ignore:
+      # The toolkit decides how the app looks on the glasses: update it by hand
+      # and check every screen in the simulator.
+      - dependency-name: '@wearables-ui-toolkit/*'
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
