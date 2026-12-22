@@ -25,7 +25,7 @@ export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, T
 /**
  * Every league on offer, in reading order. The glasses sell worldwide, so the
  * league most wearers know comes first: NBA, then Europe's top two
- * competitions, then the Turkish Super League (BSL), then the optional ones.
+ * competitions, then the optional ones.
  * Which of them load is the wearer's choice (leagueChoice.ts).
  */
 export const LEAGUE_IDS = OFFERED;
@@ -58,9 +58,9 @@ export function leagueDefs(): LeagueDef[] {
     .filter((l): l is LeagueDef => !!l);
 }
 
-/** The chosen leagues as a sentence: "NBA, EuroLeague and the Turkish Super League". */
+/** The chosen leagues as a sentence: "NBA, EuroLeague and the NBA G League". */
 export function leagueList(): string {
-  const names = leagueDefs().map((l) => (/^(Turkish|NBA G)/.test(l.name.en) ? `the ${l.name.en}` : l.name.en));
+  const names = leagueDefs().map((l) => (/^NBA G/.test(l.name.en) ? `the ${l.name.en}` : l.name.en));
   return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : (names[0] ?? '');
 }
 

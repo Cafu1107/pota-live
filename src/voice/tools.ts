@@ -70,10 +70,9 @@ const LEAGUE_WORDS: Array<[RegExp, string]> = [
   [/\bnba\b/, 'nba'],
   [/euro ?league|\bel\b/, 'euroleague'],
   [/euro ?cup|\bec\b/, 'eurocup'],
-  [/\bbsl\b|turk|super ?lig|super league/, 'bsl'],
 ];
 
-/** "NBA", "Euro League", "Turkish league" → league id, or null when not given; undefined when unknown. */
+/** "NBA", "Euro League", "WNBA" → league id, or null when not given; undefined when unknown. */
 function leagueOf(input: unknown): string | null | undefined {
   if (typeof input !== 'string' || !input.trim()) return null;
   const q = norm(input);
@@ -123,10 +122,7 @@ function matchTeams(candidates: TeamHit[], spoken: string): TeamHit[] {
 const sidesOfGames = (games: Game[]): TeamHit[] =>
   games.flatMap((g) => [g.home.team, g.away.team].map((team) => ({ leagueId: g.leagueId, team })));
 
-/**
- * Every hit is the same club. Fenerbahçe, Anadolu Efes and Beşiktaş play both
- * the EuroLeague and the Turkish league under their own feed in each.
- */
+/** Every hit is the same club, as when it plays in two competitions under its own feed in each. */
 const oneClub = (hits: TeamHit[]) => new Set(hits.map((h) => norm(clubName(h.team)))).size === 1;
 
 const inGame = (g: Game, hit: TeamHit) =>
@@ -180,7 +176,7 @@ const problem = (message: string, suggestion: string) => ({ error: true, message
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-const LEAGUE_HINT = 'NBA, EuroLeague, EuroCup, Turkish Super League, G League, NCAA Men, NCAA Women, WNBA or NBL';
+const LEAGUE_HINT = 'NBA, EuroLeague, EuroCup, G League, NCAA Men, NCAA Women, WNBA or NBL';
 
 /** A league the wearer switched off has no games loaded; say so instead of "no games". */
 function switchedOff(league: string | null) {

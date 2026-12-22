@@ -2,7 +2,7 @@ import { ListItem, Page, Toast, VerticalList } from '@wearables-ui-toolkit/mrbd'
 import { getLeague } from '../pota/data/leagues';
 import { NO_TABLE, OFFERED, setLeague, useChosenLeagues } from '../leagueChoice';
 
-const REGION: Record<string, string> = { us: 'United States', eu: 'Europe', tr: 'Turkey', world: 'Australia' };
+const REGION: Record<string, string> = { us: 'United States', eu: 'Europe', world: 'Australia' };
 
 /** Every league on offer with a switch; the scores tabs follow the choice at once. */
 export function LeaguesPage() {

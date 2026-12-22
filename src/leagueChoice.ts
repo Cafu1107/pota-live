@@ -1,12 +1,12 @@
 /**
- * Which leagues the wearer follows, kept on the device. The first four are on
+ * Which leagues the wearer follows, kept on the device. The first three are on
  * by default; the rest can be switched on from Tables → Choose leagues.
  */
 import { useSyncExternalStore } from 'react';
 
 /** Every league on offer, in reading order. */
-export const OFFERED = ['nba', 'euroleague', 'eurocup', 'bsl', 'gleague', 'ncaam', 'ncaaw', 'wnba', 'nbl'] as const;
-export const DEFAULT_LEAGUES: readonly string[] = ['nba', 'euroleague', 'eurocup', 'bsl'];
+export const OFFERED = ['nba', 'euroleague', 'eurocup', 'gleague', 'ncaam', 'ncaaw', 'wnba', 'nbl'] as const;
+export const DEFAULT_LEAGUES: readonly string[] = ['nba', 'euroleague', 'eurocup'];
 /** College standings come as some thirty conferences, too many for a pager: scores only. */
 export const NO_TABLE: readonly string[] = ['ncaam', 'ncaaw'];
 

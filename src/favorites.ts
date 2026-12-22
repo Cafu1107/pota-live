@@ -5,6 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { clubName, type Game } from './domain';
+import { OFFERED } from './leagueChoice';
 
 export interface FavoriteTeam {
   leagueId: string;
@@ -28,6 +29,8 @@ export interface Favorites {
 }
 
 const KEY = 'pota-live:favorites:v1';
+/** Favorites from a league the app no longer offers (the Turkish league) are dropped. */
+const offered = (id: unknown) => (OFFERED as readonly unknown[]).includes(id);
 const EMPTY: Favorites = { teams: [], players: [] };
 
 function read(): Favorites {
@@ -36,8 +39,8 @@ function read(): Favorites {
     if (!raw) return EMPTY;
     const v = JSON.parse(raw) as Partial<Favorites>;
     return {
-      teams: Array.isArray(v.teams) ? v.teams.filter((t) => t && t.leagueId && t.id) : [],
-      players: Array.isArray(v.players) ? v.players.filter((p) => p && p.leagueId && p.id) : [],
+      teams: Array.isArray(v.teams) ? v.teams.filter((t) => t && offered(t.leagueId) && t.id) : [],
+      players: Array.isArray(v.players) ? v.players.filter((p) => p && offered(p.leagueId) && p.id) : [],
     };
   } catch {
     return EMPTY;

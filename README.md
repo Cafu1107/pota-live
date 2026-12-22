@@ -2,7 +2,7 @@
 
 # Pota Live
 
-Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague, EuroCup and the Turkish Basketball Super League, on a 600×600 display you read while the game is on. NBA G League, NCAA, WNBA and Australia's NBL can be switched on too.
+Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague and EuroCup, on a 600×600 display you read while the game is on. NBA G League, NCAA, WNBA and Australia's NBL can be switched on too.
 
 <p align="center">
   <a href="https://cafu1107.github.io/pota-live/"><img src="https://img.shields.io/badge/Open_the_app-cafu1107.github.io%2Fpota--live-e0592a?style=for-the-badge" alt="Open the app"></a>
@@ -135,7 +135,7 @@ Tried it on real glasses? A [glasses report](https://github.com/Cafu1107/pota-li
 
 ## Data
 
-Scores come from public sports feeds (ESPN, EuroLeague, the Turkish Basketball Federation) through the proxy of [Pota](https://github.com/Cafu1107/pota), the basketball site this app shares its data layer with. Pota Live is an independent project, not affiliated with or endorsed by Meta, the NBA, Euroleague Basketball or the TBF. Team names and logos belong to their owners.
+Scores come from public sports feeds (ESPN, EuroLeague) through the proxy of [Pota](https://github.com/Cafu1107/pota), the basketball site this app shares its data layer with. Pota Live is an independent project, not affiliated with or endorsed by Meta, the NBA, or Euroleague Basketball. Team names and logos belong to their owners.
 
 ## License
 
