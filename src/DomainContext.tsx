@@ -3,6 +3,10 @@ import { Toast } from '@wearables-ui-toolkit/mrbd';
 import { useChosenLeagues } from './leagueChoice';
 import { clutchNote, gameKey, isClutch, loadResults, loadSlate, milestone, spokenClutch, spokenUpdate, type Game } from './domain';
 import { hasFavoriteTeam, readFavorites } from './favorites';
+import { offline, retryDelay } from './retry';
+import { readSavedSlate, saveSlate } from './savedSlate';
+import { chosenLeagues } from './leagueChoice';
+import { todayKey } from './pota/lib/time';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -15,6 +19,8 @@ interface DomainValue {
   /** Leagues that did not answer on the last load. */
   missing: string[];
   updatedAt: number | null;
+  /** The games on screen came from the device at launch and are not refreshed yet. */
+  saved: boolean;
   followed: ReadonlySet<string>;
   isFollowed: (g: Game) => boolean;
   toggleFollow: (g: Game) => boolean;
@@ -55,12 +61,14 @@ function speak(text: string) {
 }
 
 export function DomainProvider({ children }: { children: ReactNode }) {
-  const [games, setGames] = useState<Game[]>([]);
-  const [day, setDay] = useState<string | null>(null);
-  const [state, setState] = useState<LoadState>('loading');
+  const [launch] = useState(() => readSavedSlate(chosenLeagues(), todayKey()));
+  const [games, setGames] = useState<Game[]>(launch?.games ?? []);
+  const [day, setDay] = useState<string | null>(launch?.day ?? null);
+  const [state, setState] = useState<LoadState>(launch ? 'ready' : 'loading');
+  const [saved, setSaved] = useState(launch !== null);
   const [partial, setPartial] = useState(false);
   const [missing, setMissing] = useState<string[]>([]);
-  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(launch?.at ?? null);
   const [followed, setFollowed] = useState<Set<string>>(readFollowed);
   const [tick, setTick] = useState(0);
   const [results, setResults] = useState<Game[] | null>(null);
@@ -76,13 +84,15 @@ export function DomainProvider({ children }: { children: ReactNode }) {
     if (firstChoice.current === chosen) return;
     firstChoice.current = chosen;
     setGames([]);
+    setSaved(false);
     setResults(null);
     setResultsFailed(false);
     setState('loading');
     setTick((t) => t + 1);
   }, [chosen]);
 
-  const slateSettled = state !== 'loading';
+  // A list shown from the device does not count: the fresh one still comes first.
+  const slateSettled = state !== 'loading' && !saved;
   useEffect(() => {
     if (!slateSettled) return;
     let cancelled = false;
@@ -125,25 +135,36 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
+    let failures = 0;
 
     const run = async () => {
-      if (document.hidden) return;
+      window.clearTimeout(timer);
+      if (document.hidden || offline()) return;
       try {
         const slate = await loadSlate();
         if (cancelled) return;
-        announce(slate.games);
-        setGames(slate.games);
-        setDay(slate.day);
+        const down = slate.failed > 0 && slate.games.length === 0;
+        failures = down ? failures + 1 : 0;
         setPartial(slate.failed > 0);
         setMissing((m) => (m.join() === slate.missing.join() ? m : slate.missing));
-        setUpdatedAt(Date.now());
-        setState(slate.failed > 0 && slate.games.length === 0 ? 'error' : 'ready');
+        if (down) {
+          // Nothing answered: keep what is on screen (saved or older) and say so.
+          setState((s) => (s === 'ready' ? s : 'error'));
+        } else {
+          announce(slate.games);
+          setGames(slate.games);
+          setDay(slate.day);
+          setSaved(false);
+          setUpdatedAt(Date.now());
+          setState('ready');
+          if (slate.failed === 0) saveSlate(chosenLeagues(), slate.day, slate.games);
+        }
         const anyLive = slate.games.some((g) => g.status === 'live');
-        timer = window.setTimeout(run, anyLive ? LIVE_POLL_MS : IDLE_POLL_MS);
+        timer = window.setTimeout(run, failures ? retryDelay(failures) : anyLive ? LIVE_POLL_MS : IDLE_POLL_MS);
       } catch {
         if (cancelled) return;
         setState((s) => (s === 'ready' ? s : 'error'));
-        timer = window.setTimeout(run, IDLE_POLL_MS);
+        timer = window.setTimeout(run, retryDelay(++failures));
       }
     };
 
@@ -155,10 +176,12 @@ export function DomainProvider({ children }: { children: ReactNode }) {
 
     void run();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', run);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', run);
     };
   }, [announce, tick]);
 
@@ -191,6 +214,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
       partial,
       missing,
       updatedAt,
+      saved,
       followed,
       isFollowed: (g) => followed.has(gameKey(g)),
       toggleFollow,
@@ -203,7 +227,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
         games.find((g) => g.leagueId === leagueId && g.id === id) ??
         results?.find((g) => g.leagueId === leagueId && g.id === id),
     }),
-    [games, day, state, partial, missing, updatedAt, followed, toggleFollow, refresh, results, resultsFailed, pageIndex],
+    [games, day, state, partial, missing, updatedAt, saved, followed, toggleFollow, refresh, results, resultsFailed, pageIndex],
   );
 
   return <DomainContext.Provider value={value}>{children}</DomainContext.Provider>;

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Scores at once:** the last score list is kept on the glasses and shown the moment the app opens, marked "SAVED 4 MIN AGO · UPDATING" until the fresh one arrives. Lists older than six hours, from a past day or for another league choice are not shown.
+- **Never stuck on a dead link:** every request now gives up after 12 seconds. Before, a request that got no answer could freeze a live score without any error.
+- After a failed refresh the app retries in 5, 10, 20, 40, then every 60 seconds, and at once when the connection comes back. When nothing answers, the games already on screen stay instead of being cleared.
+- Opening another game or player no longer shows the previous one's data for a moment. At most 40 screens are kept in memory.
 - **Turkish Super League removed:** its federation feed now blocks automated requests, so the league could only show errors. Saved favorites from it are dropped.
 - **Choose your leagues:** Tables → Choose leagues switches leagues on and off. NBA, EuroLeague and EuroCup stay on by default; NBA G League, NCAA Men, NCAA Women, WNBA and Australia's NBL can be added. College leagues show scores only (their standings have some thirty conferences).
 - When a league's feed does not answer, Today ends with a note naming it, and table, game, player and team screens say the feed is down (and retry) instead of "not found".

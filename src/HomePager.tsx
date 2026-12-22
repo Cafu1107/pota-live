@@ -13,6 +13,7 @@ import { clubName, gameKey, LEAGUE_IDS, leagueDefs, leagueList, leagueName, leag
 import { NO_TABLE, OFFERED, useChosenLeagues } from './leagueChoice';
 import { hasFavoriteTeam, playsIn, useFavorites, type FavoritePlayer } from './favorites';
 import { useDomain } from './DomainContext';
+import { savedLabel } from './savedSlate';
 import { useLaunchStage, useProgressiveCount } from './useProgressive';
 import { voiceAvailable } from './VoiceTools';
 import { localDayOf, todayKey, weekdayName } from './pota/lib/time';
@@ -49,12 +50,14 @@ export function HomePager() {
 }
 
 function TodayPage() {
-  const { games, day, state, refresh, missing } = useDomain();
+  const { games, day, state, refresh, missing, saved, updatedAt } = useDomain();
   const favorites = useFavorites();
   // Favorite clubs' games lead the list; they are not repeated under their league.
   const mine = games.filter((g) => hasFavoriteTeam(favorites, g));
   const rest = games.filter((g) => !mine.includes(g));
   const rows: ReactNode[] = [
+    // Shown from the device at launch: say how old it is until the fresh list lands.
+    saved && updatedAt !== null && <ListHeading key="h-saved" text={`${savedLabel(updatedAt)} · UPDATING`} />,
     mine.length > 0 && <ListHeading key="h-mine" text="YOUR TEAMS" live={mine.filter((g) => g.status === 'live').length} />,
     ...mine.map((g) => <GameCard key={gameKey(g)} game={g} />),
     ...byLeague(rest).flatMap(([leagueId, list]) => [
