@@ -11,35 +11,62 @@ import {
   type TeamDetail,
   type TeamRef,
 } from './domain';
+import { offline, retryDelay } from './retry';
 
 export type Remote<T> = { state: 'loading'; data?: T } | { state: 'ready'; data: T } | { state: 'error'; data?: T };
 
+/** Screens kept in memory across routes; the oldest drop out first. */
+export const CACHE_LIMIT = 40;
 const cache = new Map<string, { data: unknown; at: number }>();
+
+function remember(key: string, data: unknown) {
+  cache.delete(key);
+  cache.set(key, { data, at: Date.now() });
+  while (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value as string);
+}
+
+function fromCache<T>(key: string): Remote<T> {
+  const hit = cache.get(key);
+  if (!hit) return { state: 'loading' };
+  remember(key, hit.data);
+  return { state: 'ready', data: hit.data as T };
+}
 
 /**
  * Loads `key` once, keeps it in memory across routes, and refreshes it every
  * `pollMs` while the screen is mounted and visible (0 = no polling).
  */
 function useRemote<T>(key: string, load: () => Promise<T>, pollMs: (data: T | undefined) => number): Remote<T> {
-  const hit = cache.get(key)?.data as T | undefined;
-  const [remote, setRemote] = useState<Remote<T>>(hit ? { state: 'ready', data: hit } : { state: 'loading' });
+  // The state remembers which key it belongs to: when the route moves to another
+  // game or player, the previous one's data must not show while the next loads.
+  const [slot, setSlot] = useState(() => ({ key, remote: fromCache<T>(key) }));
+  let current = slot;
+  if (slot.key !== key) {
+    current = { key, remote: fromCache<T>(key) };
+    setSlot(current);
+  }
 
   useEffect(() => {
     let cancelled = false;
     let timer: number | undefined;
+    let failures = 0;
+    const set = (next: (r: Remote<T>) => Remote<T>) =>
+      setSlot((s) => (s.key === key ? { key, remote: next(s.remote) } : s));
     const run = async () => {
-      if (document.hidden) return;
+      window.clearTimeout(timer);
+      if (document.hidden || offline()) return;
       try {
         const data = await load();
         if (cancelled) return;
-        cache.set(key, { data, at: Date.now() });
-        setRemote({ state: 'ready', data });
+        failures = 0;
+        remember(key, data);
+        set(() => ({ state: 'ready', data }));
         const every = pollMs(data);
         if (every > 0) timer = window.setTimeout(run, every);
       } catch {
         if (cancelled) return;
-        setRemote((r) => ({ state: r.data ? 'ready' : 'error', data: r.data }) as Remote<T>);
-        timer = window.setTimeout(run, 30_000);
+        set((r) => ({ state: r.data !== undefined ? 'ready' : 'error', data: r.data }) as Remote<T>);
+        timer = window.setTimeout(run, retryDelay(++failures));
       }
     };
     const onVisibility = () => {
@@ -48,16 +75,18 @@ function useRemote<T>(key: string, load: () => Promise<T>, pollMs: (data: T | un
     };
     void run();
     document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', run);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', run);
     };
     // load/pollMs are stable per key
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
-  return remote;
+  return current.remote;
 }
 
 /** Box score, plays and leaders; refreshed every 10 s while the game is live. */
