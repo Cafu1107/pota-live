@@ -4,6 +4,7 @@
 
 - **Choose your leagues:** Tables → Choose leagues switches leagues on and off. NBA, EuroLeague, EuroCup and the Turkish Super League stay on by default; NBA G League, NCAA Men, NCAA Women, WNBA and Australia's NBL can be added. College leagues show scores only (their standings have some thirty conferences).
 - When a league's feed does not answer, Today ends with a note naming it, and table, game, player and team screens say the feed is down (and retry) instead of "not found".
+- **Meta AI can switch leagues:** a seventh voice tool, `leagues_set` ("show the NBL too"). Asking for scores in a league that is off now says so and offers to switch it on. The tools also know the new leagues by name.
 - Men's college games are played in halves: the period grid, flow chart, plays and spoken updates now say H1 and H2 instead of four quarters.
 
 ## 0.5.0 (2026-12-20)

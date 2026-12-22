@@ -6,7 +6,7 @@
  * Loaded only when the glasses expose document.modelContext, so the first
  * load of everyone else stays as small as it was.
  */
-import { chosenLeagues } from '../leagueChoice';
+import { chosenLeagues, setLeague } from '../leagueChoice';
 import {
   clubName,
   gameKey,
@@ -62,6 +62,11 @@ const ALIASES: Record<string, string> = {
 };
 
 const LEAGUE_WORDS: Array<[RegExp, string]> = [
+  [/\bwnba\b/, 'wnba'],
+  [/\bg ?league\b|development/, 'gleague'],
+  [/\bncaaw\b|(ncaa|college).*wom[ae]n|wom[ae]n.*(ncaa|college)/, 'ncaaw'],
+  [/\bncaa\b|ncaam|college/, 'ncaam'],
+  [/\bnbl\b|australia/, 'nbl'],
   [/\bnba\b/, 'nba'],
   [/euro ?league|\bel\b/, 'euroleague'],
   [/euro ?cup|\bec\b/, 'eurocup'],
@@ -175,7 +180,13 @@ const problem = (message: string, suggestion: string) => ({ error: true, message
 
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-const LEAGUE_HINT = 'NBA, EuroLeague, EuroCup or Turkish Super League';
+const LEAGUE_HINT = 'NBA, EuroLeague, EuroCup, Turkish Super League, G League, NCAA Men, NCAA Women, WNBA or NBL';
+
+/** A league the wearer switched off has no games loaded; say so instead of "no games". */
+function switchedOff(league: string | null) {
+  if (!league || chosenLeagues().includes(league)) return null;
+  return problem(`The ${leagueName(league)} is switched off in Pota Live.`, `Offer to switch it on with leagues_set.`);
+}
 
 function badLeague(input: unknown) {
   return problem(`${String(input)} is not a league Pota Live covers.`, `Offer the ${LEAGUE_HINT}.`);
@@ -245,6 +256,8 @@ function scoresTool(get: Getter): ModelContextTool {
       const app = get();
       const league = leagueOf(input.league);
       if (league === undefined) return badLeague(input.league);
+      const off = switchedOff(league);
+      if (off) return off;
       const team = str(input.team);
       if (team) {
         const hits = findTeam(app, team).filter((h) => !league || h.leagueId === league);
@@ -521,8 +534,41 @@ function screenTool(get: Getter): ModelContextTool {
       }
       return {
         ...screen,
+        leagues: chosenLeagues().map(leagueName),
         followed: all.filter((g) => app.isFollowed(g)).map(gameFacts),
         favorite_teams: readFavorites().teams.map((t) => `${t.name} (${leagueName(t.leagueId)})`),
+      };
+    },
+  };
+}
+
+function leaguesTool(get: Getter): ModelContextTool {
+  return {
+    name: 'leagues_set',
+    description:
+      'Switch a league on or off in Pota Live. Use for "show the NBL too", "add college basketball", "I don’t need the EuroCup".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        league: { type: 'string', description: `One of: ${LEAGUE_HINT}.` },
+        on: { type: 'boolean', description: 'true to show the league, false to hide it. Defaults to true.' },
+      },
+      required: ['league'],
+    },
+    execute: async (input) => {
+      const app = get();
+      const league = leagueOf(input.league);
+      if (!league) return league === null ? problem('No league was given.', `Ask which one: ${LEAGUE_HINT}.`) : badLeague(input.league);
+      const on = input.on !== false;
+      const was = chosenLeagues().includes(league);
+      const name = leagueName(league);
+      if (was === on) return { summary: `The ${name} is already ${on ? 'on' : 'off'}.`, leagues: chosenLeagues().map(leagueName) };
+      if (!setLeague(league, on)) return problem(`The ${name} is the only league left on.`, 'Offer to switch another league on first.');
+      app.setPageIndex(0);
+      app.navigate('/');
+      return {
+        summary: on ? `The ${name} is on. Its games are loading.` : `The ${name} is off.`,
+        leagues: chosenLeagues().map(leagueName),
       };
     },
   };
@@ -539,6 +585,6 @@ async function safeRegister(ctx: ModelContext, tool: ModelContextTool, signal: A
 
 /** Registers every tool; aborting the signal takes them away again. */
 export async function registerVoiceTools(ctx: ModelContext, get: Getter, signal: AbortSignal) {
-  const tools = [scoresTool, showGameTool, followTool, standingsTool, favoriteTool, screenTool].map((make) => make(get));
+  const tools = [scoresTool, showGameTool, followTool, standingsTool, favoriteTool, leaguesTool, screenTool].map((make) => make(get));
   await Promise.all(tools.map((t) => safeRegister(ctx, t, signal)));
 }
