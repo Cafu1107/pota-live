@@ -10,8 +10,27 @@ export class HttpError extends Error {
     public status: number,
     public url: string,
   ) {
-    super(`HTTP ${status} for ${url}`);
+    super(status === 0 ? `No answer in ${TIMEOUT_MS / 1000} s for ${url}` : `HTTP ${status} for ${url}`);
     this.name = 'HttpError';
+  }
+}
+
+// Pota Live change: a request that never gets an answer (a half-open link on the
+// glasses) would leave the poll loop waiting forever and the live score frozen
+// without an error. Every request now gives up after TIMEOUT_MS; a timeout is an
+// HttpError with status 0, so callers retry it like any other failure.
+export const TIMEOUT_MS = 12_000;
+
+async function timed<T>(url: string, init: RequestInit, read: (res: Response) => Promise<T>): Promise<T> {
+  const limit = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = init.signal && 'any' in AbortSignal ? AbortSignal.any([init.signal, limit]) : (init.signal ?? limit);
+  try {
+    const res = await fetch(url, { ...init, signal });
+    if (!res.ok) throw new HttpError(res.status, url);
+    return await read(res);
+  } catch (err) {
+    if (limit.aborted && !init.signal?.aborted) throw new HttpError(0, url);
+    throw err;
   }
 }
 
@@ -70,12 +89,11 @@ export function getJson<T = any>(
   return body;
 }
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { headers: { accept: 'application/json' }, ...init });
-  if (!res.ok) throw new HttpError(res.status, url);
-  const text = await res.text();
-  if (!text) return null as T;
-  return JSON.parse(text) as T;
+function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  return timed(url, { headers: { accept: 'application/json' }, ...init }, async (res) => {
+    const text = await res.text();
+    return (text ? JSON.parse(text) : null) as T;
+  });
 }
 
 /** Like getJson but resolves to null on 404 / empty, for optional data. */
@@ -95,7 +113,5 @@ export async function getJsonOrNull<T = any>(
 /** Raw text (RSS / Atom feeds). */
 export async function getText(upstream: Upstream, path: string, params?: Record<string, string | number | undefined | null>): Promise<string> {
   const url = proxyUrl(upstream, path, params);
-  const res = await fetch(url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } });
-  if (!res.ok) throw new HttpError(res.status, url);
-  return res.text();
+  return timed(url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } }, (res) => res.text());
 }
