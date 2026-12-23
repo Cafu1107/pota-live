@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Halftime is halftime again:** breaks in EuroLeague and EuroCup games could be named after the next quarter ("End of Q3" at halftime), on screen and in spoken updates.
+
 ## 0.7.1 (2026-12-23)
 
 - **EuroLeague and EuroCup games that would not open:** their feed sometimes answers in XML instead of JSON for up to 30 seconds. The app now notices and asks again.
