@@ -11,8 +11,10 @@ import {
   clubName,
   gameKey,
   formatPointInTime,
+  freshestGame,
   LEAGUE_IDS,
   leagueName,
+  loadGameDetail,
   loadStandings,
   ordinal,
   sidesOf,
@@ -25,6 +27,7 @@ import {
 } from '../domain';
 import { todayKey } from '../pota/lib/time';
 import { isFavoriteTeam, readFavorites, toggleFavoriteTeam } from '../favorites';
+import { gameStory } from './story';
 import type { ModelContext, ModelContextTool } from './webmcp';
 
 /** What the tools need from the running app, read fresh on every call. */
@@ -275,6 +278,37 @@ function scoresTool(get: Getter): ModelContextTool {
         : `${pool.length} ${pool.length === 1 ? 'game' : 'games'} ${when}. ${pool.slice(0, 3).map(spokenGame).join(' ')}`;
       // Long slates are summed up; the screen holds the full list.
       return { summary, games: pool.slice(0, 8).map(gameFacts), more: Math.max(0, pool.length - 8) };
+    },
+  };
+}
+
+function summaryTool(get: Getter): ModelContextTool {
+  return {
+    name: 'game_summary',
+    description:
+      'How a live or finished game is going beyond the score: the current run, comebacks and top scorers. Use for "how is the Lakers game going", "what happened in the Efes game", "who is playing well".',
+    annotations: { readOnlyHint: true },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        team: { type: 'string', description: 'A team playing in the game.' },
+        game_id: { type: 'string', description: 'A game id from an earlier result.' },
+      },
+    },
+    execute: async (input, client) => {
+      const g = pickGame(get(), input);
+      if (isProblem(g)) return g;
+      if (g.status !== 'live' && g.status !== 'final') return { summary: spokenGame(g), game: gameFacts(g) };
+      try {
+        const detail = await withTimeout(loadGameDetail(g.leagueId, g.id), 6000);
+        client?.signal?.throwIfAborted();
+        const now = freshestGame(detail);
+        return { summary: [spokenGame(now), ...gameStory(now, detail)].join(' '), game: gameFacts(now) };
+      } catch (err) {
+        if (client?.signal?.aborted) throw err;
+        // The score from the list is still a useful answer.
+        return { summary: `${spokenGame(g)} The details did not load.`, game: gameFacts(g) };
+      }
     },
   };
 }
@@ -581,6 +615,6 @@ async function safeRegister(ctx: ModelContext, tool: ModelContextTool, signal: A
 
 /** Registers every tool; aborting the signal takes them away again. */
 export async function registerVoiceTools(ctx: ModelContext, get: Getter, signal: AbortSignal) {
-  const tools = [scoresTool, showGameTool, followTool, standingsTool, favoriteTool, leaguesTool, screenTool].map((make) => make(get));
+  const tools = [scoresTool, summaryTool, showGameTool, followTool, standingsTool, favoriteTool, leaguesTool, screenTool].map((make) => make(get));
   await Promise.all(tools.map((t) => safeRegister(ctx, t, signal)));
 }

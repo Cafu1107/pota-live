@@ -65,9 +65,10 @@ No store, account or sign-in needed. The app keeps only the games you follow, yo
 
 ## Ask Meta AI
 
-On glasses with WebMCP turned on, Pota Live hands Meta AI six tools, so you can ask instead of scrolling:
+On glasses with WebMCP turned on, Pota Live hands Meta AI eight tools, so you can ask instead of scrolling:
 
 - *"Hey Meta, what's the Lakers score?"*
+- *"How is the Lakers game going?"*: the run, comebacks and top scorers, not just the score
 - *"Who's playing in the EuroLeague tonight?"*
 - *"Show me the Fenerbahçe game"* and *"follow it"*
 - *"Where are the Celtics in the standings?"*

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **"How is the Lakers game going?":** an eighth voice tool, `game_summary`, tells the current run, comebacks, big leads and each team's top scorer along with the score.
+
 ## 0.6.0 (2026-12-23)
 
 - **Scores at once:** the last score list is kept on the glasses and shown the moment the app opens, marked "SAVED 4 MIN AGO · UPDATING" until the fresh one arrives. Lists older than six hours, from a past day or for another league choice are not shown.
