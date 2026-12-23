@@ -5,13 +5,13 @@
 Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague and EuroCup, on a 600×600 display you read while the game is on. NBA G League, NCAA, WNBA and Australia's NBL can be switched on too.
 
 <p align="center">
-  <a href="https://cafu1107.github.io/pota-live/"><img src="https://img.shields.io/badge/Open_the_app-cafu1107.github.io%2Fpota--live-e0592a?style=for-the-badge" alt="Open the app"></a>
+  <a href="https://cankaragoz11.github.io/pota-live/"><img src="https://img.shields.io/badge/Open_the_app-cankaragoz11.github.io%2Fpota--live-e0592a?style=for-the-badge" alt="Open the app"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Cafu1107/pota-live/actions/workflows/pages.yml"><img src="https://github.com/Cafu1107/pota-live/actions/workflows/pages.yml/badge.svg" alt="Deploy to GitHub Pages"></a>
-  <a href="https://github.com/Cafu1107/pota-live/releases/latest"><img src="https://img.shields.io/github/v/release/Cafu1107/pota-live?color=2b6cb0" alt="Latest release"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/Cafu1107/pota-live?color=555" alt="License: GPL-3.0"></a>
+  <a href="https://github.com/cankaragoz11/pota-live/actions/workflows/pages.yml"><img src="https://github.com/cankaragoz11/pota-live/actions/workflows/pages.yml/badge.svg" alt="Deploy to GitHub Pages"></a>
+  <a href="https://github.com/cankaragoz11/pota-live/releases/latest"><img src="https://img.shields.io/github/v/release/cankaragoz11/pota-live?color=2b6cb0" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/cankaragoz11/pota-live?color=555" alt="License: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Meta_Ray--Ban_Display-600%C3%97600-1877f2" alt="Meta Ray-Ban Display, 600×600">
   <img src="https://img.shields.io/badge/launch_bundle-%E2%89%88265_KB_gzip-2f855a" alt="Launch bundle about 265 KB gzip">
 </p>
@@ -24,7 +24,7 @@ Live basketball scores for **Meta Ray-Ban Display** glasses: NBA, EuroLeague and
 
 No glasses needed. Opened as a plain web page, the app looks like a small dark square, so use Meta's simulator to see it the way the glasses show it:
 
-1. Open the app in Chrome on a computer: **[cafu1107.github.io/pota-live](https://cafu1107.github.io/pota-live/)**
+1. Open the app in Chrome on a computer: **[cankaragoz11.github.io/pota-live](https://cankaragoz11.github.io/pota-live/)**
 2. Install Meta's **[Ray-Ban Display Simulator](https://chromewebstore.google.com/detail/meta-ray-ban-display-simu/jpjlmmodokemlepklkdbimceggpbjcll)** extension from the Chrome Web Store. To keep its button in view, click the puzzle-piece icon in Chrome's toolbar and pin it.
 3. Go back to the Pota Live tab and click the simulator's button to turn it on. The page becomes the glasses' 600×600 display, see-through where the app is black, over a background you can change.
 4. Move around with the keyboard:
@@ -42,7 +42,7 @@ No glasses needed. Opened as a plain web page, the app looks like a small dark s
 
    <img src="docs/add-to-glasses-qr.png" alt="QR code that adds Pota Live to Meta Ray-Ban Display" width="180">
 
-   Or add a web app by URL: `https://cafu1107.github.io/pota-live/`
+   Or add a web app by URL: `https://cankaragoz11.github.io/pota-live/`
 3. Open **Pota Live** from the apps list on the glasses.
 
 No store, account or sign-in needed. The app keeps only the games you follow, your favorites and a cache of team colors, on the device.
@@ -107,7 +107,7 @@ No. There is no account, no analytics and no server of its own. Followed games, 
 <details>
 <summary><b>A game or score is missing or wrong.</b></summary>
 
-During live games the list refreshes every 15 seconds and an open game every 10 seconds, while the app is on screen; the feeds themselves can lag a little. If something stays wrong, please [open a bug report](https://github.com/Cafu1107/pota-live/issues/new?template=bug-report.yml) with the league and the game.
+During live games the list refreshes every 15 seconds and an open game every 10 seconds, while the app is on screen; the feeds themselves can lag a little. If something stays wrong, please [open a bug report](https://github.com/cankaragoz11/pota-live/issues/new?template=bug-report.yml) with the league and the game.
 </details>
 
 <details>
@@ -132,11 +132,11 @@ Open it in Chrome at 600×600, or with Meta's Ray-Ban Display simulator. Arrow k
 
 ## Contributing
 
-Tried it on real glasses? A [glasses report](https://github.com/Cafu1107/pota-live/issues/new?template=glasses-report.yml) is the most useful thing you can send. Bugs and ideas are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Tried it on real glasses? A [glasses report](https://github.com/cankaragoz11/pota-live/issues/new?template=glasses-report.yml) is the most useful thing you can send. Bugs and ideas are welcome too: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Data
 
-Scores come from public sports feeds (ESPN, EuroLeague) through the proxy of [Pota](https://github.com/Cafu1107/pota), the basketball site this app shares its data layer with. Pota Live is an independent project, not affiliated with or endorsed by Meta, the NBA, or Euroleague Basketball. Team names and logos belong to their owners.
+Scores come from public sports feeds (ESPN, EuroLeague) through the proxy of [Pota](https://github.com/cankaragoz11/pota), the basketball site this app shares its data layer with. Pota Live is an independent project, not affiliated with or endorsed by Meta, the NBA, or Euroleague Basketball. Team names and logos belong to their owners.
 
 ## License
 
