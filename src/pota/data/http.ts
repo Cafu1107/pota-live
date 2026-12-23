@@ -89,11 +89,14 @@ export function getJson<T = any>(
   return body;
 }
 
-function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  return timed(url, { headers: { accept: 'application/json' }, ...init }, async (res) => {
-    const text = await res.text();
-    return (text ? JSON.parse(text) : null) as T;
-  });
+// EuroLeague's API answers XML to clients that do not ask for JSON, and its CDN can
+// hand such a stored XML answer to us for up to 30 seconds although we do ask for
+// JSON. An extra query parameter skips the stored copy.
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const read = (u: string) => timed(u, { headers: { accept: 'application/json' }, ...init }, (res) => res.text());
+  let text = await read(url);
+  if (!init && /^\s*</.test(text)) text = await read(`${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}`);
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 /** Like getJson but resolves to null on 404 / empty, for optional data. */
