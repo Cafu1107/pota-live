@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.7.1 (2026-12-23)
+
 - **EuroLeague and EuroCup games that would not open:** their feed sometimes answers in XML instead of JSON for up to 30 seconds. The app now notices and asks again.
 - **EuroLeague and EuroCup are back:** their feed started refusing everything that comes through the proxy ("too many requests"). When that happens the app now asks the feed directly.
 - **Overtime in EuroLeague and EuroCup:** plays of the first overtime were labelled as the second, and shots from every overtime were put in the first. Both now carry the right period, also in games with several overtimes.
