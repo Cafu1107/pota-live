@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.7.0 (2026-12-23)
+
 - **"How is the Lakers game going?":** an eighth voice tool, `game_summary`, tells the current run, comebacks, big leads and each team's top scorer along with the score.
 
 ## 0.6.0 (2026-12-23)
