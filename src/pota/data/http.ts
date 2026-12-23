@@ -69,7 +69,7 @@ export function proxyUrl(upstream: Upstream, path: string, params?: Record<strin
 // EuroLeague day reads the round list). Requests made within a few seconds of
 // each other share one response; polls, 15 s or more apart, still go out fresh.
 const SHARE_MS = 5_000;
-const recent = new Map<string, { at: number; body: Promise<unknown> }>();
+const recent = new Map<string, { until: number; body: Promise<unknown> }>();
 
 export function getJson<T = any>(
   upstream: Upstream,
@@ -81,12 +81,61 @@ export function getJson<T = any>(
   if (init) return fetchJson<T>(url, init);
   const now = Date.now();
   const hit = recent.get(url);
-  if (hit && now - hit.at < SHARE_MS) return hit.body as Promise<T>;
+  if (hit && now < hit.until) return hit.body as Promise<T>;
   const body = fetchJson<T>(url);
-  recent.set(url, { at: now, body });
+  recent.set(url, { until: now + shareMs(upstream, path), body });
   body.catch(() => recent.delete(url));
-  for (const [k, v] of recent) if (now - v.at >= SHARE_MS) recent.delete(k);
+  for (const [k, v] of recent) if (now >= v.until) recent.delete(k);
   return body;
+}
+
+// EuroLeague limits requests per address, and the Worker shares its addresses with other
+// sites: since 2026-12-23 it can get 429 for everything. Both EuroLeague hosts allow browsers
+// (Access-Control-Allow-Origin: *), so after a 429 the app asks that host directly for a while.
+const OPEN_HOSTS: Record<string, string> = { el: 'https://api-live.euroleague.net', 'el-live': 'https://live.euroleague.net' };
+const DIRECT_MS = 5 * 60_000;
+const COOL_MS = 2 * 60_000;
+const directUntil: Record<string, number> = {};
+const coolUntil: Record<string, number> = {};
+
+/** True while this upstream is asked directly; callers can then leave out optional requests. */
+export const isDirect = (upstream: Upstream) => Date.now() < (directUntil[upstream] ?? 0);
+
+async function orDirect(url: string, read: (u: string) => Promise<string>): Promise<string> {
+  const [, upstream = '', rest = ''] = url.startsWith(`${PROXY_BASE}/`) ? (/^\/([^/]+)(\/.*)$/.exec(url.slice(PROXY_BASE.length)) ?? []) : [];
+  const host = OPEN_HOSTS[upstream];
+  if (!host || Date.now() < (coolUntil[upstream] ?? 0)) return read(url);
+  let refused: unknown;
+  if (!isDirect(upstream as Upstream)) {
+    try {
+      return await read(url);
+    } catch (err) {
+      if (!(err instanceof HttpError) || err.status !== 429) throw err;
+      refused = err;
+      directUntil[upstream] = Date.now() + DIRECT_MS;
+    }
+  }
+  // Their CDN also stores answers to requests that came without an Origin, and those lack the
+  // header browsers need. A parameter of our own keeps to copies that browsers asked for.
+  try {
+    return await read(`${host}${rest}${rest.includes('?') ? '&' : '?'}from=pota`);
+  } catch (err) {
+    // Over the limit here too (such an answer has no CORS header, so fetch throws a TypeError):
+    // leave the host alone for a while.
+    if (!(err instanceof TypeError) && !(err instanceof HttpError && err.status === 429)) throw err;
+    directUntil[upstream] = 0;
+    coolUntil[upstream] = Date.now() + COOL_MS;
+    if (refused) throw refused;
+    return read(url);
+  }
+}
+
+/** How long identical EuroLeague requests share one answer: the round list hardly ever changes. */
+function shareMs(upstream: Upstream, path: string): number {
+  if (upstream === 'el' && path.endsWith('/rounds')) return 10 * 60_000;
+  // Live scores come from el-live; the slower API only has to report the final result.
+  if (upstream === 'el' && isDirect('el')) return 60_000;
+  return SHARE_MS;
 }
 
 // EuroLeague's API answers XML to clients that do not ask for JSON, and its CDN can
@@ -94,8 +143,8 @@ export function getJson<T = any>(
 // JSON. An extra query parameter skips the stored copy.
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const read = (u: string) => timed(u, { headers: { accept: 'application/json' }, ...init }, (res) => res.text());
-  let text = await read(url);
-  if (!init && /^\s*</.test(text)) text = await read(`${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}`);
+  let text = await orDirect(url, read);
+  if (!init && /^\s*</.test(text)) text = await orDirect(`${url}${url.includes('?') ? '&' : '?'}_=${Date.now()}`, read);
   return (text ? JSON.parse(text) : null) as T;
 }
 

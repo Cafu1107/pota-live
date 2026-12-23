@@ -103,3 +103,45 @@ it('asks again when the EuroLeague CDN hands out a stored XML answer', async () 
   expect(urls).toHaveLength(2);
   expect(urls[1]).toMatch(/\/v2\/xml-test\?_=\d+$/);
 });
+
+it('asks EuroLeague directly for a while once the proxy is refused with 429', async () => {
+  vi.resetModules();
+  const fresh = await import('../src/pota/data/http');
+  const urls: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    urls.push(url);
+    return url.startsWith('https://api-live.euroleague.net/') ? new Response('{"ok":1}') : new Response('', { status: 429 });
+  });
+  expect(await fresh.getJson('el', '/v2/a', { x: 1 })).toEqual({ ok: 1 });
+  expect(await fresh.getJson('el', '/v2/b')).toEqual({ ok: 1 });
+  expect(urls.map((u) => u.replace(/^.*\/proxy/, 'proxy'))).toEqual(['proxy/el/v2/a?x=1', 'https://api-live.euroleague.net/v2/a?x=1&from=pota', 'https://api-live.euroleague.net/v2/b?from=pota']);
+  await expect(fresh.getJson('espn', '/x')).rejects.toMatchObject({ status: 429 });
+});
+
+it('leaves EuroLeague alone for two minutes when it is over the limit there too', async () => {
+  vi.resetModules();
+  const fresh = await import('../src/pota/data/http');
+  vi.useFakeTimers({ toFake: ['Date'] });
+  const urls: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) => {
+    urls.push(url.includes('euroleague.net') ? 'direct' : 'proxy');
+    if (url.includes('euroleague.net')) throw new TypeError('Failed to fetch');
+    return new Response('', { status: 429 });
+  });
+  await expect(fresh.getJson('el', '/v2/a')).rejects.toMatchObject({ status: 429 });
+  await expect(fresh.getJson('el', '/v2/b')).rejects.toMatchObject({ status: 429 });
+  expect(urls).toEqual(['proxy', 'direct', 'proxy']);
+  vi.setSystemTime(Date.now() + 121_000);
+  await expect(fresh.getJson('el', '/v2/c')).rejects.toMatchObject({ status: 429 });
+  expect(urls).toEqual(['proxy', 'direct', 'proxy', 'proxy', 'direct']);
+  vi.useRealTimers();
+});
+
+it('asks for the round list once in ten minutes', async () => {
+  vi.resetModules();
+  const fresh = await import('../src/pota/data/http');
+  let n = 0;
+  vi.stubGlobal('fetch', async () => new Response(`{"n":${++n}}`));
+  await fresh.getJson('el', '/v2/rounds');
+  expect(await fresh.getJson('el', '/v2/rounds')).toEqual({ n: 1 });
+});
