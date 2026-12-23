@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **EuroLeague and EuroCup games that would not open:** their feed sometimes answers in XML instead of JSON for up to 30 seconds. The app now notices and asks again.
+- **Overtime in EuroLeague and EuroCup:** plays of the first overtime were labelled as the second, and shots from every overtime were put in the first. Both now carry the right period, also in games with several overtimes.
+- An NBA, WNBA, college or NBL game that went to overtime now says "Final OT" on its own page too, not only in the list.
+- Development: the data providers are tested on seven real recorded games, including live ones and a triple overtime. `scripts/record-fixture.mjs` records more.
+
 ## 0.7.0 (2026-12-23)
 
 - **"How is the Lakers game going?":** an eighth voice tool, `game_summary`, tells the current run, comebacks, big leads and each team's top scorer along with the score.
