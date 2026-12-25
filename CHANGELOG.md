@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-25)
 
 - **Runs and comebacks, spoken:** in a game you follow, the glasses tell you when a team scores ten or more points in a row and when a team that was fifteen or more down ties the game or takes the lead. A short note shows the score as well.
 - **Halftime is halftime again:** breaks in EuroLeague and EuroCup games could be named after the next quarter ("End of Q3" at halftime), on screen and in spoken updates.
