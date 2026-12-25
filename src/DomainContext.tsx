@@ -7,6 +7,7 @@ import { offline, retryDelay } from './retry';
 import { readSavedSlate, saveSlate } from './savedSlate';
 import { chosenLeagues } from './leagueChoice';
 import { todayKey } from './pota/lib/time';
+import { spokenSwing, swingNote, swingWatcher } from './swings';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -110,6 +111,7 @@ export function DomainProvider({ children }: { children: ReactNode }) {
   const announced = useRef(new Map<string, string | null>());
   /** "gameKey:period" pairs whose close finish was already announced. */
   const clutched = useRef(new Set<string>());
+  const [swingOf] = useState(swingWatcher);
 
   const announce = useCallback((next: Game[]) => {
     for (const g of next) {
@@ -122,15 +124,20 @@ export function DomainProvider({ children }: { children: ReactNode }) {
       // A close finish is worth a heads-up for followed games and favorite clubs alike,
       // once per period (overtime gets its own). Not on first sight: the user is looking.
       const close = `${key}:${g.period ?? 0}`;
+      const swing = swingOf(g);
       if (isClutch(g) && !clutched.current.has(close)) {
         clutched.current.add(close);
         if (seen && (followedRef.current.has(key) || hasFavoriteTeam(readFavorites(), g))) {
           speak(spokenClutch(g));
           Toast.show(clutchNote(g));
         }
+      } else if (swing && !m && followedRef.current.has(key)) {
+        // A big run or comeback, for followed games only; the break and the close finish come first.
+        speak(spokenSwing(g, swing));
+        Toast.show(swingNote(g, swing));
       }
     }
-  }, []);
+  }, [swingOf]);
 
   useEffect(() => {
     let cancelled = false;
