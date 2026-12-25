@@ -216,18 +216,3 @@ export function averagesFromTotals(t: StatLine & { gp: number; gs?: number }): P
 export function efficiency(l: StatLine): number {
   return l.pts + l.reb + l.ast + l.stl + l.blk - (l.fga - l.fgm) - (l.fta - l.ftm) - l.tov;
 }
-
-export function sumLines(lines: StatLine[]): StatLine {
-  const t = emptyLine();
-  let sec = 0;
-  let hasSec = false;
-  for (const l of lines) {
-    t.pts += l.pts; t.reb += l.reb; t.oreb += l.oreb; t.dreb += l.dreb; t.ast += l.ast; t.stl += l.stl;
-    t.blk += l.blk; t.tov += l.tov; t.pf += l.pf; t.fgm += l.fgm; t.fga += l.fga; t.tpm += l.tpm;
-    t.tpa += l.tpa; t.ftm += l.ftm; t.fta += l.fta;
-    if (l.sec !== undefined) { sec += l.sec; hasSec = true; }
-    if (l.eff !== undefined) t.eff = (t.eff ?? 0) + l.eff;
-  }
-  if (hasSec) t.sec = sec;
-  return t;
-}

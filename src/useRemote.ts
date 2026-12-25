@@ -108,8 +108,8 @@ export function useTeam(leagueId: string, teamId: string): Remote<TeamDetail> {
 }
 
 /**
- * A player's season (bio, averages). Without a source id (some TBF box
- * scores) there is nothing to ask for and it resolves to null.
+ * A player's season (bio, averages). Without a source id
+ * there is nothing to ask for and it resolves to null.
  */
 export function usePlayer(leagueId: string, playerId: string | undefined): Remote<PlayerDetail | null> {
   return useRemote(

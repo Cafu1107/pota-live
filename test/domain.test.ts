@@ -52,8 +52,9 @@ describe('sides and words', () => {
     expect(periodWords('ncaam', 2)).toBe('second half');
     expect(periodWords('euroleague', 5)).toBe('overtime');
   });
-  it('turns Turkish nationalities into English names', () => {
-    expect(countryName('ABD')).toBe('USA');
+  it('shortens long country names', () => {
+    expect(countryName('United States of America')).toBe('USA');
+    expect(countryName('Bosnia and Herzegovina')).toBe('Bosnia');
     expect(countryName(undefined)).toBeUndefined();
     expect(countryName('Atlantis')).toBe('Atlantis');
   });

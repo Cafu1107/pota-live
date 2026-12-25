@@ -5,8 +5,8 @@
 // them against the dark surface and the opponent, as for feed colors.
 //
 // This needs a crest host that allows CORS (the EuroLeague CDN does). Where it
-// doesn't (TBF), it is not tried and the caller keeps
-// the feed colors or the fallback palette.
+// doesn't, it is not tried and the caller keeps the feed
+// colors or the fallback palette.
 import { useEffect, useMemo, useState } from 'react';
 import { gameColors, type Side } from './analysis';
 import type { Game, TeamRef } from './domain';
@@ -136,7 +136,7 @@ function analyse(img: HTMLImageElement): Pair {
   return { color: toHex(first), color2: second ? toHex(second) : undefined };
 }
 
-// Crest hosts that send Access-Control-Allow-Origin. Others (tbf.org.tr) would
+// Crest hosts that send Access-Control-Allow-Origin. Others would
 // only fail the CORS request and log an error, so they are not tried.
 const CORS_HOSTS = /(^|\.)(cortextech\.io|incrowdsports\.com)$/;
 
@@ -206,8 +206,8 @@ export function useColoredTeam(team: TeamRef): TeamRef {
       live = false;
     };
   }, [needs, team.logo]);
-  // Feed colors are lifted too: ESPN and TBF send print colors (Heat
-  // #98002e, Trabzonspor #640202) that vanish on the glasses' dark display.
+  // Feed colors are lifted too: ESPN sends print colors (Heat
+  // #98002e) that vanish on the glasses' dark display.
   const fill: Pair = known ?? (needs ? pair : team.color ? { color: team.color, color2: team.color2 } : null);
   const color = fill ? liftForDark(fill.color) : undefined;
   const color2 = fill?.color2 ? liftForDark(fill.color2) : undefined;

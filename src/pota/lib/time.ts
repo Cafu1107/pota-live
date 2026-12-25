@@ -81,17 +81,6 @@ export const weekdayName = (d: Date, short = false) => (short ? WEEKDAYS[d.getDa
 /** "21 Dec". */
 export const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
 
-/**
- * Turkey has used a fixed UTC+3 since 2016. TBF publishes local wall-clock
- * times without an offset; this turns them into UTC ISO strings.
- */
-export function istanbulToIso(local: string): string {
-  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(local);
-  if (!m) return new Date(local).toISOString();
-  const ms = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 3, +m[5], +(m[6] ?? 0));
-  return new Date(ms).toISOString();
-}
-
 export function minutesUntil(iso: string): number {
   return (new Date(iso).getTime() - Date.now()) / 60000;
 }

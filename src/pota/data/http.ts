@@ -3,7 +3,7 @@ const PROXY_BASE = (import.meta.env.VITE_PROXY_BASE as string | undefined) ?? '/
 // Comments API: next to the proxy ("/api" locally, the Worker's /api on GitHub Pages).
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? PROXY_BASE.replace(/\/proxy\/?$/, '/api');
 
-export type Upstream = 'espn' | 'espn-web' | 'el' | 'el-live' | 'tbf' | 'fls' | 'fls-lite' | 'ntvspor' | 'trtspor' | 'fotomac' | 'eurohoops' | 'yt';
+export type Upstream = 'espn' | 'espn-web' | 'el' | 'el-live';
 
 export class HttpError extends Error {
   constructor(
@@ -38,19 +38,6 @@ async function timed<T>(url: string, init: RequestInit, read: (res: Response) =>
 // athlete API (site.web.api.espn.com) answers the Cloudflare Worker with 403
 // and sends Access-Control-Allow-Origin: * to browsers, so it is called directly.
 const DIRECT: Partial<Record<Upstream, string>> = { 'espn-web': 'https://site.web.api.espn.com' };
-
-// Pota Live change: tbf.org.tr sends Cross-Origin-Resource-Policy: same-origin, so
-// browsers refuse its crests and player photos on any other site. The Worker's
-// /img/tbf/ route passes those images through with a cross-origin policy.
-const IMG_BASE = (import.meta.env.VITE_IMG_BASE as string | undefined) ?? PROXY_BASE.replace(/\/proxy\/?$/, '/img');
-const TBF_IMAGE = /^(?:https?:\/\/(?:www\.)?tbf\.org\.tr)?\/?((?:res|assets\/images\/sites-logo)\/[^?#]+)$/i;
-
-/** A TBF image URL rewritten to the Worker's image route; any other URL unchanged. */
-export function tbfImage(url: string | null | undefined): string | undefined {
-  if (!url) return undefined;
-  const m = TBF_IMAGE.exec(url.trim());
-  return m ? `${IMG_BASE}/tbf/${m[1]}` : url;
-}
 
 export function proxyUrl(upstream: Upstream, path: string, params?: Record<string, string | number | undefined | null>) {
   const qs = new URLSearchParams();
@@ -160,10 +147,4 @@ export async function getJsonOrNull<T = any>(
     if (err instanceof HttpError && (err.status === 404 || err.status === 400 || err.status === 405)) return null;
     throw err;
   }
-}
-
-/** Raw text (RSS / Atom feeds). */
-export async function getText(upstream: Upstream, path: string, params?: Record<string, string | number | undefined | null>): Promise<string> {
-  const url = proxyUrl(upstream, path, params);
-  return timed(url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml, */*' } }, (res) => res.text());
 }

@@ -4,7 +4,6 @@ import { chosenLeagues, OFFERED } from './leagueChoice';
 import { getLeague } from './pota/data/leagues';
 import { espnProvider } from './pota/data/providers/espn';
 import { euroleagueProvider } from './pota/data/providers/euroleague';
-import { tbfProvider } from './pota/data/providers/tbf';
 import type {
   Game,
   GameDetail,
@@ -30,7 +29,7 @@ export type { Game, GameDetail, Play, PlayerDetail, PlayerLine, StandingGroup, T
  */
 export const LEAGUE_IDS = OFFERED;
 
-const PROVIDERS: Record<string, Provider> = { espn: espnProvider, euroleague: euroleagueProvider, tbf: tbfProvider };
+const PROVIDERS: Record<string, Provider> = { espn: espnProvider, euroleague: euroleagueProvider };
 
 const isUS = (leagueId: string) => getLeague(leagueId)?.region === 'us';
 
@@ -162,8 +161,8 @@ export async function loadSlate(): Promise<Slate> {
 
 // ---------- words for a 600×600 display ----------
 
-// Turkish club names lead with the sponsor ("Yukatel Denizli Basket"), and TBF
-// sends no team code, so the code comes from the word that names the club.
+// Turkish clubs in EuroLeague and EuroCup lead with the sponsor ("Bahcesehir College",
+// "Turk Telekom Ankara"), so their short name comes from the word that names the club.
 const TR_TEAMS: Array<[RegExp, string, string]> = [
   [/FENERBAH/, 'FEN', 'Fenerbahçe'], [/EFES/, 'EFS', 'Anadolu Efes'], [/GALATASARAY/, 'GS', 'Galatasaray'],
   [/BEŞİKTAŞ|BESIKTAS/, 'BJK', 'Beşiktaş'], [/TÜRK TELEKOM|TURK TELEKOM/, 'TTB', 'Türk Telekom'],
@@ -205,31 +204,16 @@ export function clubCode(team: TeamRef): string {
   return teamCode({ team, score: null, periods: [] });
 }
 
-// TBF writes nationalities in Turkish and EuroLeague spells some out in full;
-// the display wants one short English name.
+// EuroLeague spells some countries out in full; the display wants a short name.
 const COUNTRIES: Record<string, string> = {
-  ABD: 'USA', 'AMERİKA BİRLEŞİK DEVLETLERİ': 'USA', 'UNITED STATES OF AMERICA': 'USA', 'UNITED STATES': 'USA',
-  TÜRKİYE: 'Türkiye', TURKEY: 'Türkiye', SIRBİSTAN: 'Serbia', HIRVATİSTAN: 'Croatia', YUNANİSTAN: 'Greece',
-  İSPANYA: 'Spain', FRANSA: 'France', ALMANYA: 'Germany', İTALYA: 'Italy', LİTVANYA: 'Lithuania',
-  SLOVENYA: 'Slovenia', KARADAĞ: 'Montenegro', 'BOSNA HERSEK': 'Bosnia', 'BOSNIA AND HERZEGOVINA': 'Bosnia',
-  KANADA: 'Canada', NİJERYA: 'Nigeria', GÜRCİSTAN: 'Georgia', LETONYA: 'Latvia', AVUSTRALYA: 'Australia',
-  UKRAYNA: 'Ukraine', RUSYA: 'Russia', KAMERUN: 'Cameroon', 'DOMİNİK CUMHURİYETİ': 'Dominican Rep.',
-  'DOMINICAN REPUBLIC': 'Dominican Rep.', 'KUZEY MAKEDONYA': 'North Macedonia', MAKEDONYA: 'North Macedonia',
-  İSRAİL: 'Israel', FİNLANDİYA: 'Finland', POLONYA: 'Poland', ÇEKYA: 'Czechia', 'ÇEK CUMHURİYETİ': 'Czechia',
-  BELÇİKA: 'Belgium', HOLLANDA: 'Netherlands', İSVEÇ: 'Sweden', BREZİLYA: 'Brazil', ARJANTİN: 'Argentina',
-  'PORTO RİKO': 'Puerto Rico', JAMAİKA: 'Jamaica', BAHAMALAR: 'Bahamas', GİNE: 'Guinea', KONGO: 'Congo',
-  'BÜYÜK BRİTANYA': 'Great Britain', İNGİLTERE: 'England', MACARİSTAN: 'Hungary', ROMANYA: 'Romania',
-  BULGARİSTAN: 'Bulgaria', AVUSTURYA: 'Austria', İSVİÇRE: 'Switzerland', DANİMARKA: 'Denmark', NORVEÇ: 'Norway',
-  ESTONYA: 'Estonia', BEYAZRUSYA: 'Belarus', ARNAVUTLUK: 'Albania', KOSOVA: 'Kosovo', 'YENİ ZELANDA': 'New Zealand',
-  MISIR: 'Egypt', TUNUS: 'Tunisia', FAS: 'Morocco', 'FİLDİŞİ SAHİLİ': 'Ivory Coast', 'GÜNEY SUDAN': 'South Sudan',
+  'UNITED STATES OF AMERICA': 'USA', 'UNITED STATES': 'USA', TURKEY: 'Türkiye', TURKIYE: 'Türkiye',
+  'BOSNIA AND HERZEGOVINA': 'Bosnia', 'DOMINICAN REPUBLIC': 'Dominican Rep.',
 };
 
-/** A nationality as a short English name: "ABD" -> "USA". */
+/** A nationality as a short name: "United States of America" -> "USA". */
 export function countryName(raw: string | undefined): string | undefined {
-  if (!raw) return undefined;
-  const t = raw.trim();
-  // Turkish names need Turkish casing (i -> İ); English ones must not get it.
-  return COUNTRIES[t.toLocaleUpperCase('tr')] ?? COUNTRIES[t.toUpperCase()] ?? t;
+  const t = raw?.trim();
+  return t ? (COUNTRIES[t.toUpperCase()] ?? t) : undefined;
 }
 
 /** "1st", "2nd", "23rd". */
@@ -401,7 +385,7 @@ const KIND_WORDS: Partial<Record<Play['kind'], string>> = {
   jump: 'Jump ball',
 };
 
-/** English description built from the structured play, so Turkish feeds read the same. */
+/** English description built from the structured play, so every feed reads the same. */
 export function describePlay(p: Play, leagueId = ''): string {
   const who = p.player ? shortName(p.player) : '';
   const shot = (label: string) => `${label} ${p.made ? 'made' : 'missed'}${who ? ` · ${who}` : ''}`;

@@ -1,5 +1,5 @@
-// Player portraits. The feeds send cut-out photos (transparent background):
-// TBF as full-length figures (~1:2.2), EuroLeague waist-up (3:4). A plain
+// Player portraits. EuroLeague sends cut-out photos (transparent background),
+// waist-up (3:4) or taller. A plain
 // circular crop of those shows a jersey, not a face, so the photo is scaled
 // to its head-and-shoulders region from its real aspect ratio, over a wash of
 // the team color, with the club crest as the Avatar badge.

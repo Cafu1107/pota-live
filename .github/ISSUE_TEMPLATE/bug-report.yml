@@ -6,7 +6,7 @@ body:
     id: league
     attributes:
       label: League
-      options: [NBA, EuroLeague, EuroCup, Turkish BSL, Not league specific]
+      options: [NBA, EuroLeague, EuroCup, NBA G League, NCAA Men, NCAA Women, WNBA, NBL, Not league specific]
     validations:
       required: true
   - type: textarea

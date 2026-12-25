@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.7.1",
   "type": "module",
-  "description": "Live NBA, EuroLeague, EuroCup and Turkish basketball scores for Meta Ray-Ban Display glasses",
+  "description": "Live NBA, EuroLeague, EuroCup and other basketball scores for Meta Ray-Ban Display glasses",
   "scripts": {
     "dev": "vite --port 4173 --strictPort",
     "build": "tsc --noEmit && vite build",

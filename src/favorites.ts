@@ -29,7 +29,7 @@ export interface Favorites {
 }
 
 const KEY = 'pota-live:favorites:v1';
-/** Favorites from a league the app no longer offers (the Turkish league) are dropped. */
+/** Favorites from a league the app no longer offers are dropped. */
 const offered = (id: unknown) => (OFFERED as readonly unknown[]).includes(id);
 const EMPTY: Favorites = { teams: [], players: [] };
 

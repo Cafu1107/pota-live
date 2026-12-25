@@ -1,17 +1,17 @@
 // Normalized domain model. Every provider maps its source JSON into these shapes,
 // so pages never know which API a league comes from.
 
-export type SourceId = 'espn' | 'euroleague' | 'tbf';
+export type SourceId = 'espn' | 'euroleague';
 export type Region = 'tr' | 'eu' | 'us' | 'world';
 export type Lang = 'tr' | 'en';
 export type Side = 'home' | 'away';
 
 export interface LeagueDef {
-  /** URL slug, e.g. "bsl", "euroleague", "nba". */
+  /** URL slug, e.g. "euroleague", "nba". */
   id: string;
   source: SourceId;
   name: Record<Lang, string>;
-  /** Short label for chips and dense rows: "BSL", "EuroLeague", "NBA". */
+  /** Short label for chips and dense rows: "EuroLeague", "NBA". */
   short: string;
   region: Region;
   /** Country/area code for the flag: TR, EU, US, AU, WORLD. */
@@ -26,7 +26,6 @@ export interface LeagueDef {
   logo?: string;
   espnSlug?: string;
   elCode?: 'E' | 'U';
-  tbfPrefix?: string;
 }
 
 export type GameStatus = 'scheduled' | 'live' | 'final' | 'postponed' | 'cancelled';

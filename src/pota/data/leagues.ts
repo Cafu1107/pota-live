@@ -1,61 +1,13 @@
 import type { LeagueDef, Region } from './types';
 
-const TBF_LOGO = 'https://tbf.org.tr/assets/images/sites-logo/';
 const ESPN_LEAGUE_LOGO = 'https://a.espncdn.com/i/teamlogos/leagues/500/';
 // Pota Live change: EuroLeague badges bundled in public/leagues (the official
-// API has none; source: TheSportsDB league badges, resized). The BSL badge is the
-// TBF ball from tbf.org.tr's own logo, bundled because tbf.org.tr images carry
-// Cross-Origin-Resource-Policy: same-origin and would not load here.
+// API has none; source: TheSportsDB league badges, resized).
 const LOCAL_LOGO = `${import.meta.env.BASE_URL}leagues/`;
 
 // Every league with a free data source (verified 2026-10-02). Order is the
-// default reading order on the scores page: Turkey, Europe, USA, world.
+// default reading order on the scores page: Europe, USA, world.
 export const LEAGUES: LeagueDef[] = [
-  {
-    id: 'bsl', source: 'tbf', tbfPrefix: 'bsl', short: 'BSL', region: 'tr', flag: 'TR', gender: 'm',
-    name: { tr: 'Basketbol Süper Ligi', en: 'Turkish Super League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 1, logo: LOCAL_LOGO + 'bsl.png',
-  },
-  {
-    id: 'kbsl', source: 'tbf', tbfPrefix: 'kbsl', short: 'KBSL', region: 'tr', flag: 'TR', gender: 'w',
-    name: { tr: 'Kadınlar Basketbol Süper Ligi', en: 'Turkish Women’s Super League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 2, logo: TBF_LOGO + 'kbslrenkli.svg',
-  },
-  {
-    id: 'tbl', source: 'tbf', tbfPrefix: 'tbl', short: 'TBL', region: 'tr', flag: 'TR', gender: 'm',
-    name: { tr: 'Türkiye Basketbol Ligi', en: 'Turkish Basketball League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 3, logo: TBF_LOGO + 'tblrenkli.svg',
-  },
-  {
-    id: 'tkbl', source: 'tbf', tbfPrefix: 'tkbl', short: 'TKBL', region: 'tr', flag: 'TR', gender: 'w',
-    name: { tr: 'Türkiye Kadınlar Basketbol Ligi', en: 'Turkish Women’s Basketball League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 4, logo: TBF_LOGO + 'tkblrenkli.svg',
-  },
-  {
-    id: 'tb2l', source: 'tbf', tbfPrefix: 'tb2l', short: 'TB2L', region: 'tr', flag: 'TR', gender: 'm',
-    name: { tr: 'Türkiye Basketbol 2. Ligi', en: 'Turkish Basketball 2nd League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 5, logo: TBF_LOGO + 'tb2lrenkli.svg',
-  },
-  {
-    id: 'bgl', source: 'tbf', tbfPrefix: 'bgl', short: 'BGL', region: 'tr', flag: 'TR', gender: 'm',
-    name: { tr: 'Basketbol Gençler Ligi', en: 'Turkish Youth League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 6, logo: TBF_LOGO + 'BGL_lkerlogorenklicropped1.svg',
-  },
-  {
-    id: 'bglk', source: 'tbf', tbfPrefix: 'bglk', short: 'BGLK', region: 'tr', flag: 'TR', gender: 'w',
-    name: { tr: 'Basketbol Gençler Ligi Kızlar', en: 'Turkish Girls’ Youth League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 7, logo: TBF_LOGO + 'BGL_lkerlogorenklicropped1.svg',
-  },
-  {
-    id: 'ebbl', source: 'tbf', tbfPrefix: 'ebbl', short: 'EBBL', region: 'tr', flag: 'TR', gender: 'm',
-    name: { tr: 'Erkekler Bölgesel Basketbol Ligi', en: 'Men’s Regional League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 8, logo: TBF_LOGO + 'ebbl-renkli.svg',
-  },
-  {
-    id: 'kbbl', source: 'tbf', tbfPrefix: 'kbbl', short: 'KBBL', region: 'tr', flag: 'TR', gender: 'w',
-    name: { tr: 'Kadınlar Bölgesel Basketbol Ligi', en: 'Women’s Regional League' },
-    periodMinutes: 10, periods: 4, court: 'fiba', order: 9, logo: TBF_LOGO + 'kbbl-renkli.svg',
-  },
   {
     id: 'euroleague', source: 'euroleague', elCode: 'E', short: 'EuroLeague', region: 'eu', flag: 'EU', gender: 'm',
     name: { tr: 'EuroLeague', en: 'EuroLeague' },
