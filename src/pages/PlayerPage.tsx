@@ -93,9 +93,9 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
                 </div>
               </div>
 
-              <div className="stat-grid stat-grid-3 player-big" role="table" aria-label="Main statistics">
+              <div className="stat-grid stat-grid-3 player-big" role="list" aria-label="Main statistics">
                 {big.map(([label, value]) => (
-                  <div key={label} className="stat" role="cell">
+                  <div key={label} className="stat" role="listitem">
                     <TextView as="span" textStyle={TextStyle.NUMERAL2}>
                       {value}
                     </TextView>
@@ -134,9 +134,9 @@ function PlayerCard({ detail, player, side: s }: { detail: GameDetail; player: P
               </section>
 
               <SectionTitle>THIS GAME</SectionTitle>
-              <div className="stat-grid" role="table" aria-label="Other statistics">
+              <div className="stat-grid" role="list" aria-label="Other statistics">
                 {other.map(([label, value]) => (
-                  <div key={label} className="stat" role="cell">
+                  <div key={label} className="stat" role="listitem">
                     <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
                       {value}
                     </TextView>
@@ -209,9 +209,9 @@ export function SeasonSection({ season }: { season: PlayerDetail }) {
         ) : null}
       </div>
       {cells.length > 0 && (
-        <div className="stat-grid stat-grid-3" role="table" aria-label="Season averages">
+        <div className="stat-grid stat-grid-3" role="list" aria-label="Season averages">
           {cells.map(([label, value]) => (
-            <div key={label} className="stat" role="cell">
+            <div key={label} className="stat" role="listitem">
               <TextView as="span" textStyle={TextStyle.BODY1_EMPHASIZED}>
                 {value}
               </TextView>

@@ -20,7 +20,7 @@ export function LeaguesPage() {
               title={l.name.en}
               subtitle={[REGION[l.region], NO_TABLE.includes(id) && 'Scores only'].filter(Boolean).join(' · ')}
               avatarSrc={l.logo}
-              avatarAlt=""
+              avatarAlt={l.short}
               showSwitch
               checked={on}
               onCheckedChange={(next) => {

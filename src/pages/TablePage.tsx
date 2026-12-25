@@ -1,6 +1,4 @@
 import {
-  Avatar,
-  AvatarSize,
   Container,
   Page,
   SubNavigationPager,
@@ -12,6 +10,7 @@ import {
 import compassFilled from '@wearables-ui-toolkit/icons/svg/compass__filled.svg';
 import compassNeedleFilled from '@wearables-ui-toolkit/icons/svg/compassneedle__filled.svg';
 import { useState } from 'react';
+import { Crest } from '../components/Crest';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FormDots } from '../components/FormDots';
 import { StateView } from '../components/StateView';
@@ -134,7 +133,7 @@ function GroupTable({
               <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} textColor={TextColor.SECONDARY} className="table-rank">
                 {String(r.rank)}
               </TextView>
-              <Avatar src={r.team.logo} alt="" size={AvatarSize.XSMALL} />
+              <Crest src={r.team.logo} />
               <TextView as="span" textStyle={TextStyle.BODY2} className="table-name">
                 {clubName(r.team)}
               </TextView>

@@ -95,10 +95,10 @@ function RecentGames({ rows }: { rows: GameLogRow[] }) {
       <TextView as="h2" textStyle={TextStyle.META2_EMPHASIZED} textColor={TextColor.SECONDARY}>
         LATEST GAMES
       </TextView>
-      <div className="log-table" role="table">
-        <div className="log-row log-head" role="row" aria-hidden="true">
+      <div className="log-table" role="table" aria-label="Latest games">
+        <div className="log-row log-head" role="row">
           {['GAME', 'PTS', 'REB', 'AST'].map((h) => (
-            <TextView key={h} as="span" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
+            <TextView key={h} as="span" role="columnheader" textStyle={TextStyle.META3} textColor={TextColor.SECONDARY}>
               {h}
             </TextView>
           ))}
@@ -109,7 +109,7 @@ function RecentGames({ rows }: { rows: GameLogRow[] }) {
           const result = [r.result, r.score?.replace(/\s*-\s*/, '–')].filter(Boolean).join(' ');
           return (
             <div key={r.gameId ?? `${r.date}-${i}`} className="log-row" role="row">
-              <div className="log-game">
+              <div className="log-game" role="rowheader">
                 <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} className="table-name">
                   {`${r.home === false ? '@' : 'vs'} ${r.opponent}`}
                 </TextView>
@@ -117,13 +117,13 @@ function RecentGames({ rows }: { rows: GameLogRow[] }) {
                   {[when, result].filter(Boolean).join(' · ')}
                 </TextView>
               </div>
-              <TextView as="span" textStyle={TextStyle.META1_EMPHASIZED} className="table-num">
+              <TextView as="span" role="cell" textStyle={TextStyle.META1_EMPHASIZED} className="table-num">
                 {String(r.line.pts)}
               </TextView>
-              <TextView as="span" textStyle={TextStyle.META1} className="table-num">
+              <TextView as="span" role="cell" textStyle={TextStyle.META1} className="table-num">
                 {String(r.line.reb)}
               </TextView>
-              <TextView as="span" textStyle={TextStyle.META1} className="table-num">
+              <TextView as="span" role="cell" textStyle={TextStyle.META1} className="table-num">
                 {String(r.line.ast)}
               </TextView>
             </div>

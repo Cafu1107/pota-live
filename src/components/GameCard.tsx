@@ -1,6 +1,7 @@
-import { Avatar, AvatarSize, Container, IconImage, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
+import { Container, IconImage, TextColor, TextStyle, TextView } from '@wearables-ui-toolkit/mrbd';
 import bellFilled from '@wearables-ui-toolkit/icons/svg/bell__filled.svg';
 import starFilled from '@wearables-ui-toolkit/icons/svg/star__filled.svg';
+import { Crest } from './Crest';
 import { useNavigate } from 'react-router-dom';
 import { formatPointInTime, sidesOf, statusText, teamLabel, teamName, versusWord, type Game } from '../domain';
 import { useDomain } from '../DomainContext';
@@ -32,7 +33,7 @@ export function GameCard({ game }: { game: Game }) {
 
   const line = (s: SideKey) => (
     <div className="game-card-team">
-      <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
+      <Crest src={game[s].team.logo} />
       <TextView
         as="span"
         className="game-card-name"

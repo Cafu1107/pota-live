@@ -22,6 +22,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { buildFlow, compareBars, courtFor, currentRun, pct, zoneStats, type Flow, type Side } from '../analysis';
 import { useGameColors } from '../teamColor';
 import { CompareRow, FlowAxis, FlowChart, ShotCourt } from '../components/game/Charts';
+import { Crest } from '../components/Crest';
 import { StateView } from '../components/StateView';
 import {
   courtKind,
@@ -153,11 +154,10 @@ function Scoreboard({ game, colors }: { game: Game; colors: Record<Side, string>
     <div className="scoreboard">
       <TeamHead game={game} side={first} colors={colors} />
       <div className="score-center">
-        <div
-          className="score-digits"
-          aria-live={live ? 'polite' : undefined}
-          aria-label={`${game[first].score ?? 0} to ${game[second].score ?? 0}`}
-        >
+        <p className="sr-only" role={live ? 'status' : undefined}>
+          {[first, second].map((s) => `${teamLabel(game[s])} ${game[s].score ?? 0}`).join(', ')}
+        </p>
+        <div className="score-digits" aria-hidden="true">
           {score(first)}
           <TextView as="span" textStyle={TextStyle.HEADING2} textColor={TextColor.SECONDARY}>
             –
@@ -277,27 +277,32 @@ function PeriodTable({ game }: { game: Game }) {
       role="table"
       aria-label="Points by period"
     >
-      <span />
-      {labels.map((l) => (
-        <TextView key={l} as="span" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
-          {l}
-        </TextView>
-      ))}
-      {sidesOf(game).map((s) => [
-        <TextView key={`${s}-c`} as="span" textStyle={TextStyle.META1_EMPHASIZED}>
-          {teamCode(game[s])}
-        </TextView>,
-        ...labels.map((_, i) => (
-          <TextView
-            key={`${s}-${i}`}
-            as="span"
-            textStyle={won(s, i) ? TextStyle.META1_EMPHASIZED : TextStyle.META1}
-            textColor={won(s, i) ? TextColor.PRIMARY : TextColor.SECONDARY}
-          >
-            {game[s].periods[i] === undefined ? '–' : String(game[s].periods[i])}
+      <div className="contents" role="row">
+        <span role="cell" />
+        {labels.map((l) => (
+          <TextView key={l} as="span" role="columnheader" textStyle={TextStyle.META2} textColor={TextColor.SECONDARY}>
+            {l}
           </TextView>
-        )),
-      ])}
+        ))}
+      </div>
+      {sidesOf(game).map((s) => (
+        <div key={s} className="contents" role="row">
+          <TextView as="span" role="rowheader" textStyle={TextStyle.META1_EMPHASIZED}>
+            {teamCode(game[s])}
+          </TextView>
+          {labels.map((l, i) => (
+            <TextView
+              key={l}
+              as="span"
+              role="cell"
+              textStyle={won(s, i) ? TextStyle.META1_EMPHASIZED : TextStyle.META1}
+              textColor={won(s, i) ? TextColor.PRIMARY : TextColor.SECONDARY}
+            >
+              {game[s].periods[i] === undefined ? '–' : String(game[s].periods[i])}
+            </TextView>
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -376,7 +381,7 @@ function StatsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
 function MatchupHeader({ game, colors }: { game: Game; colors: Record<Side, string> }) {
   const side = (s: Side) => (
     <div className={`matchup-side${s === sidesOf(game)[1] ? ' matchup-end' : ''}`}>
-      <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
+      <Crest src={game[s].team.logo} />
       <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
         {teamCode(game[s])}
       </TextView>
@@ -555,7 +560,7 @@ function ShotsTab({ game, detail }: { game: Game; detail?: GameDetail }) {
               return (
                 <div key={s} className="shot-col">
                   <TeamLink game={game} side={s} className="shot-head">
-                    <Avatar src={game[s].team.logo} alt="" size={AvatarSize.XSMALL} />
+                    <Crest src={game[s].team.logo} />
                     <TextView as="span" textStyle={TextStyle.LABEL_EMPHASIZED}>
                       {teamCode(game[s])}
                     </TextView>
