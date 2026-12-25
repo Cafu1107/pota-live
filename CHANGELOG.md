@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+- **Runs and comebacks, spoken:** in a game you follow, the glasses tell you when a team scores ten or more points in a row and when a team that was fifteen or more down ties the game or takes the lead. A short note shows the score as well.
 - **Halftime is halftime again:** breaks in EuroLeague and EuroCup games could be named after the next quarter ("End of Q3" at halftime), on screen and in spoken updates.
+- **Screen readers:** a new score is read with both team names, points per quarter and the latest games are real tables, and crests next to a club's name are skipped.
+- The launch download is 8 KB smaller: the code of the Turkish league that left in 0.6.0 is gone.
+- Development: runs and comebacks are checked against the play-by-play of five recorded games.
 
 ## 0.7.1 (2026-12-23)
 
